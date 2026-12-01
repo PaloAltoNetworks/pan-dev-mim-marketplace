@@ -1,12 +1,17 @@
 {
   "default": false,
   "enabled": {
+    "A10ThunderADC": ["Certificate Manager Self-Hosted"],
     "ACME": ["Certificate Manager Self-Hosted"],
     "AkamaiAdaptableApplication": ["*"],
     "EJBCAEnterprise": ["Certificate Manager Self-Hosted"],
     "FortinetFortiGate": ["Certificate Manager Self-Hosted"],
     "FortinetFortiManager": ["*"],
     "FortinetFortiWeb": ["Certificate Manager Self-Hosted"],
-    "PaloAltoPanorama": ["*"]
+    "HIDPKIaaS": ["Certificate Manager Self-Hosted"],
+    "IdentrustCertificateManagement": ["*"],
+    "PaloAltoPanorama": ["*"],
+    "RadwareAlteonLoadBalancerADC": ["Certificate Manager Self-Hosted"],
+    "RadwareCloudWebApplicationAPIProtection": ["Certificate Manager Self-Hosted"]
   }
 }
