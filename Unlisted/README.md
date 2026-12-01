@@ -33,6 +33,7 @@ Commit and merge to `main`; the next sync adds it to the site.
 ## Currently unlisted
 
 - `AcmetekCertificateServices`: held back until the partner's support details are confirmed.
+- `AWSPrivateCAWKeyUsageExtendedKeyUsage` (AWS Private CA w/ Key Usage & Extended Key Usage): held back until Secur Solutions Group publishes an updated driver. When it returns, also remove its `/marketplace/AWSPrivateCAwKeyUsageExtendedKeyUsage` entry from `Integrations/.route-aliases.json`.
 - `DigiCertCertCentralAdaptable` (DigiCert CertCentral Adaptable): held back for now. `DigiCertCertCentral` stays listed. When it returns, also remove its `/marketplace/DigiCertCertCentralAdaptable` entry from `Integrations/.route-aliases.json`.
 - `IDnomicAdaptableCA` (Eviden IDnomic PKI): held back pending partner confirmation. Its
   supportUrl already points at https://eviden.com/en/contact.

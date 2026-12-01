@@ -253,5 +253,10 @@
     "from": "/marketplace/F5SilverlineAdaptableApp",
     "to": "/marketplace",
     "reason": "archived — no longer supported"
+  },
+  {
+    "from": "/marketplace/AWSPrivateCAwKeyUsageExtendedKeyUsage",
+    "to": "/marketplace",
+    "reason": "unlisted — remove this entry when the listing returns"
   }
 ]
