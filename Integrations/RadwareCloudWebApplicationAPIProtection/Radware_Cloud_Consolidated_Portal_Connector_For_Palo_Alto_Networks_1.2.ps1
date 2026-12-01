@@ -5,6 +5,9 @@
 // Author:   Yehuda Pinchas, yehudap@radware.com
 // Support:  ase@radware.com; support@radware.com
 //-----------------------------------------------------------------------
+// SPDX-License-Identifier: MIT
+// License: https://github.com/PaloAltoNetworks/pan-dev-mim-marketplace/blob/main/LICENSE
+//-----------------------------------------------------------------------
 <field name>|<label text>|<flags>
 
 Bit 1 = Enabled
