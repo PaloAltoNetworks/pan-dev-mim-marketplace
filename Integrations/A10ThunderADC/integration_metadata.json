@@ -2,7 +2,7 @@
   "name": "A10 Thunder ADC",
   "description": "A10 Thunder ADC delivers scalable load balancing for encrypted traffic, strengthening security while automating certificate lifecycle management.",
   "support": "Supported",
-  "currentVersion": "1.1.0",
+  "currentVersion": "1.1.1",
   "author": "A10 Networks",
   "supportEmail": "cybr-mis.support@paloaltonetworks.com",
   "categories": [
@@ -42,6 +42,7 @@
     },
     {
       "product": "Certificate Manager SaaS",
+      "currentVersion": "1.1.0",
       "overviewFile": "OVERVIEW-saas.md",
       "author": "Venafi",
       "documentationLinks": [
@@ -59,6 +60,7 @@
     },
     {
       "product": "Next-Gen Trust Security",
+      "currentVersion": "1.1.0",
       "overviewFile": "OVERVIEW-ngts.md",
       "author": "Venafi",
       "documentationLinks": [
