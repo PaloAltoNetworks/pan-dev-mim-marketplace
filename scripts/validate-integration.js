@@ -8,6 +8,7 @@
  * Usage:
  *   node scripts/validate-integration.js                        # Validate all
  *   node scripts/validate-integration.js Integrations/MyTool   # Validate one
+ *   node scripts/validate-integration.js --github              # Also emit GitHub annotations + job summary (CI)
  */
 
 const fs = require('fs');
@@ -69,13 +70,17 @@ const RELEASE_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}([T ].*)?$/;
 let errors = [];
 let warnings = [];
 let totalChecked = 0;
+// Structured copies of errors/warnings, used for GitHub annotations (--github).
+const findings = [];
 
 function error(dir, msg) {
   errors.push(`[ERROR] ${path.basename(dir)}: ${msg}`);
+  findings.push({ level: 'error', dir, msg });
 }
 
 function warn(dir, msg) {
   warnings.push(`[WARN]  ${path.basename(dir)}: ${msg}`);
+  findings.push({ level: 'warning', dir, msg });
 }
 
 // Accept the pre-rename vocabulary. `platforms` was renamed to `products`, and
@@ -763,7 +768,66 @@ function validateOverviewContent(dir, files) {
   }
 }
 
-function run(targetDir) {
+// File an annotation points at: the file a message starts with (e.g. an OVERVIEW-*.md
+// warning), else the listing's integration_metadata.json, else the listing directory.
+function annotationFile(dir, msg) {
+  const first = msg.split(' ')[0];
+  const candidates = [first, 'integration_metadata.json'];
+  for (const f of candidates) {
+    if (f && !f.includes('/') && fs.existsSync(path.join(dir, f)) && fs.statSync(path.join(dir, f)).isFile()) {
+      return path.relative(ROOT, path.join(dir, f));
+    }
+  }
+  return path.relative(ROOT, dir);
+}
+
+function escapeData(s) {
+  return s.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+}
+
+function escapeProperty(s) {
+  return escapeData(s).replace(/:/g, '%3A').replace(/,/g, '%2C');
+}
+
+// Emit ::error / ::warning workflow commands and a job summary. Errors are always
+// annotated. If CHANGED_INTEGRATIONS (whitespace-separated directory names) is set, even to
+// an empty string, warnings are annotated only for those listings, since GitHub shows at most 10 warning
+// annotations per step and pre-existing warnings elsewhere would crowd them out.
+function emitGithub() {
+  const changed = process.env.CHANGED_INTEGRATIONS !== undefined
+    ? new Set(process.env.CHANGED_INTEGRATIONS.split(/\s+/).filter(Boolean))
+    : null;
+  for (const f of findings) {
+    if (f.level === 'warning' && changed && !changed.has(path.basename(f.dir))) continue;
+    const file = escapeProperty(annotationFile(f.dir, f.msg));
+    const title = escapeProperty(path.basename(f.dir));
+    console.log(`::${f.level} file=${file},title=${title}::${escapeData(f.msg)}`);
+  }
+
+  const summaryPath = process.env.GITHUB_STEP_SUMMARY;
+  if (!summaryPath) return;
+  const cell = (s) => s.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+  const table = (items) => [
+    '| Listing | Message |',
+    '| --- | --- |',
+    ...items.map(f => `| ${cell(path.basename(f.dir))} | ${cell(f.msg)} |`),
+  ].join('\n');
+  const errs = findings.filter(f => f.level === 'error');
+  const warns = findings.filter(f => f.level === 'warning');
+  const out = [
+    '## Integration validation',
+    '',
+    `${errs.length ? '❌' : '✅'} Validated ${totalChecked} integration(s): ${errs.length} error(s), ${warns.length} warning(s).`,
+    '',
+  ];
+  if (errs.length) out.push('### Errors', '', table(errs), '');
+  if (warns.length) {
+    out.push(`<details><summary>Warnings (${warns.length})</summary>`, '', table(warns), '', '</details>', '');
+  }
+  fs.appendFileSync(summaryPath, out.join('\n') + '\n');
+}
+
+function run(targetDir, { github = false } = {}) {
   const dirs = targetDir
     ? [path.resolve(targetDir)]
     : fs.readdirSync(INTEGRATIONS_DIR)
@@ -786,11 +850,16 @@ function run(targetDir) {
     console.log('\nErrors:');
     errors.forEach(e => console.log(e));
     console.log(`\n${errors.length} error(s) found. Fix them before merging.\n`);
-    process.exit(1);
   } else {
     console.log('\nAll validations passed.\n');
   }
+
+  if (github) emitGithub();
+  if (errors.length > 0) process.exit(1);
 }
 
-const target = process.argv[2] || null;
-run(target);
+// Usage: validate-integration.js [--github] [Integrations/<Dir>]
+const args = process.argv.slice(2);
+const github = args.includes('--github');
+const target = args.find(a => !a.startsWith('--')) || null;
+run(target, { github });

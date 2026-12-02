@@ -32,7 +32,7 @@ cp -r Integrations/.template Integrations/MyIntegration
 
 # 4. Edit your files (see INTEGRATION_GUIDE.md for details)
 
-# 5. Install dependencies and validate
+# 5. Install dependencies and validate (optional, CI also runs this on your PR)
 npm ci
 node scripts/validate-integration.js Integrations/MyIntegration
 
@@ -273,14 +273,14 @@ See [Versioning](INTEGRATION_GUIDE.md#versioning) and [Release Notes](INTEGRATIO
 
 ## Validation
 
-Run validation locally before opening a PR:
+The `validate-integrations` check runs the validator on every pull request, and a PR can't merge while it reports errors. Running it locally first is optional but recommended, because it's faster than waiting for CI:
 
 ```bash
 node scripts/validate-integration.js                        # Validate all
 node scripts/validate-integration.js Integrations/MyTool   # Validate one
 ```
 
-The validator prints `[ERROR]` and `[WARN]` lines. Fix every error before opening a pull request, because reviewers won't approve a PR with validation errors. Warnings don't block approval. They flag something a reviewer will look at, such as a tag that isn't on the approved list, so fix them where you can or explain them in the PR description.
+The validator prints `[ERROR]` and `[WARN]` lines. Errors fail the check. In CI they also appear as annotations on the file, with a summary on the run page. Warnings don't block approval. They flag something a reviewer will look at, such as a tag that isn't on the approved list, so fix them where you can or explain them in the PR description.
 
 ## Preview locally
 
@@ -296,7 +296,7 @@ Restart `npm start` after editing your integration's files. See [preview/README.
 
 ## Testing checklist
 
-Before you open a PR, run the validator and check your integration in a local preview:
+Before you open a PR, check your integration in a local preview. Running the validator locally is optional but recommended, since CI runs it on every PR:
 
 - [ ] `node scripts/validate-integration.js Integrations/MyIntegration` reports no errors
 - [ ] The integration appears in the marketplace gallery with the right category and tags
@@ -309,7 +309,7 @@ Before you open a PR, run the validator and check your integration in a local pr
 
 ## Review process
 
-1. Automated CI validates your integration (schema, logo, markdown); external contributors must have accepted the [Contributor Terms](#contributor-terms) before their PR is reviewed
+1. The `validate-integrations` check runs the validator (schema, logo, markdown) and must pass; external contributors must have accepted the [Contributor Terms](#contributor-terms) before their PR is reviewed
 2. The `owner-approval` check auto-requests review from your integration's designated reviewer (see [Reviewer approval required to merge](#reviewer-approval-required-to-merge)); a marketplace maintainer separately reviews and approves every PR
 3. After merge, your integration appears on the live marketplace
 

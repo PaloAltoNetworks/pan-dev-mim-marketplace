@@ -611,11 +611,11 @@ and individual per-version files for the same product.
 
 ## Validation
 
-Before submitting a PR, always run:
+The `validate-integrations` check runs the validator on every pull request, and errors block the merge. Running it locally first is optional but recommended:
 
 ```bash
 npm ci
 node scripts/validate-integration.js Integrations/MyIntegration
 ```
 
-The validator prints `[ERROR]` and `[WARN]` lines. Fix every error before opening a pull request, because reviewers won't approve a PR with validation errors. Warnings don't block approval. They flag something a reviewer will look at, such as a tag that isn't on the approved list, so fix them where you can or explain them in the PR description.
+The validator prints `[ERROR]` and `[WARN]` lines. Errors fail the check. In CI they also appear as annotations on the file, with a summary on the run page. Warnings don't block approval. They flag something a reviewer will look at, such as a tag that isn't on the approved list, so fix them where you can or explain them in the PR description.
