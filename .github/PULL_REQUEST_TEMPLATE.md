@@ -15,7 +15,7 @@
 - [ ] All required fields are populated: `name`, `description`, `products`, `price`
 - [ ] Logo file is present (`.png`, `.svg`, `.jpg`, or `.webp`), or the generic fallback logo is intended
 - [ ] An `OVERVIEW-<suffix>.md` is present for each product
-- [ ] Ran `node scripts/validate-integration.js Integrations/<MyListing>` locally — no errors
+- [ ] The `validate-integrations` check passes (CI runs it on this PR; running `node scripts/validate-integration.js Integrations/<MyListing>` locally first is optional but recommended)
 - [ ] Worked through the [Testing checklist](../CONTRIBUTING.md#testing-checklist) in a local preview
 - [ ] No credentials, API keys, or secrets are included in any file
 

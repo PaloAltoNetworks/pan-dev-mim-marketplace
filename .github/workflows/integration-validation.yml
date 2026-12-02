@@ -1,0 +1,69 @@
+name: Integration Validation
+
+# Runs on every PR (no path filter) so the required `validate-integrations` check always
+# reports. When nothing the validator reads has changed, the job passes in a few seconds.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-integrations:
+    name: validate-integrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # The PR merge commit plus its first parent (the base tip), for the diff below.
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Check for changes the validator reads
+        id: changes
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed=$(git diff --name-only HEAD^1 HEAD)
+          if echo "$changed" | grep -qE '^(Integrations/|Config/|scripts/|package(-lock)?\.json$|\.github/workflows/integration-validation\.yml$)'; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "relevant=false" >> "$GITHUB_OUTPUT"
+            echo "No changes under Integrations/, Config/, scripts/ or package files; skipping validation." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          # Listings touched by this PR; their warnings get annotations.
+          {
+            echo "integrations<<EOF"
+            echo "$changed" | sed -n 's#^Integrations/\([^/]*\)/.*#\1#p' | sort -u
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v5
+        if: steps.changes.outputs.relevant == 'true'
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        if: steps.changes.outputs.relevant == 'true'
+        run: npm ci
+
+      - name: Run unit tests
+        if: steps.changes.outputs.relevant == 'true'
+        run: npm test
+
+      - name: Validate integrations
+        if: steps.changes.outputs.relevant == 'true'
+        env:
+          # PRs annotate warnings only for the listings they touch; errors are always annotated.
+          CHANGED_INTEGRATIONS: ${{ github.event_name == 'pull_request' && steps.changes.outputs.integrations || '' }}
+        run: node scripts/validate-integration.js --github

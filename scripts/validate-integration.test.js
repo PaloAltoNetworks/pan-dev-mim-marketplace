@@ -563,3 +563,19 @@ test('a root issuesUrl with no Community product only warns', () => {
     cleanup(dir);
   }
 });
+
+test('--github emits ::error annotations pointing at integration_metadata.json and writes a job summary', () => {
+  const dir = makeFixture({ categories: ['Not A Real Category'] });
+  const summary = path.join(dir, 'summary.md');
+  try {
+    const result = spawnSync('node', [SCRIPT, '--github', dir], {
+      encoding: 'utf8',
+      env: { ...process.env, GITHUB_STEP_SUMMARY: summary },
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stdout, /^::error file=[^,]*integration_metadata\.json,title=[^:]+::Category "Not A Real Category"/m);
+    assert.match(fs.readFileSync(summary, 'utf8'), /1 error\(s\)/);
+  } finally {
+    cleanup(dir);
+  }
+});
