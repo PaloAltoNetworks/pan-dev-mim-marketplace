@@ -136,10 +136,13 @@ const VALID_HTML_TAGS = new Set([
 function sanitizeSegment(text) {
     // Normalize non-breaking spaces (U+00A0) to regular spaces — common copy-paste artifact
     text = text.replace(/\u00a0/g, ' ');
-    // Fix **text **continuation → **text** continuation (space before closing **)
-    text = text.replace(/\*\*([^*\n]+?) \*\*/g, '**$1** ');
-    // Fix *text *continuation → *text* continuation (space before closing *)
-    text = text.replace(/(?<!\*)\*([^*\n]+?) \*(?!\*)/g, '*$1* ');
+    // Fix **text **continuation → **text** continuation (space before closing **).
+    // The opening marker must start a word (line start, whitespace or opening bracket before it,
+    // non-space after it). Otherwise the closing ** of one bold span pairs with the opening ** of
+    // the next: "**A** and the **B**" became "**A** and the** B**".
+    text = text.replace(/(^|[\s(\[])\*\*([^*\s][^*\n]*?) \*\*/g, '$1**$2** ');
+    // Fix *text *continuation → *text* continuation (space before closing *), same opener rule.
+    text = text.replace(/(^|[\s(\[])\*([^*\s][^*\n]*?) \*(?!\*)/g, '$1*$2* ');
     // Markdown autolinks (<https://…>, <mailto:…>) read as JSX to MDX. The escaping rules
     // below would only rewrite the opening `<`, leaving `&lt;https://example.com>` — GFM then
     // auto-links the remainder with the stray `>` inside the href and Docusaurus fails to
