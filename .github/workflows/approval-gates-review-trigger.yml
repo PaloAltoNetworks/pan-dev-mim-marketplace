@@ -1,0 +1,26 @@
+# Relay for review events. It does nothing itself: its completion triggers
+# the approval-gates workflow via workflow_run, which runs from the default
+# branch with a token that can post commit statuses, including for fork PRs.
+#
+# For a fork PR this workflow runs from the PR's merge ref with a read-only
+# token and no secrets, so a PR that edits it gains nothing. approval-gates
+# reads nothing from this run, only the live PR state through the API.
+name: approval-gates-review-trigger
+
+on:
+  pull_request_review:
+    types: [submitted, dismissed, edited]
+
+permissions: {}
+
+jobs:
+  review-event:
+    name: review-event
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hand off to approval-gates
+        env:
+          ACTION: ${{ github.event.action }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          echo "Review $ACTION on PR #$PR. approval-gates re-evaluates via workflow_run."

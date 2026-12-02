@@ -31,18 +31,16 @@ from check_owner_approval import (  # noqa: E402
     die,
     fetch_pr,
     load_final_approvers,
+    satisfied_description,
     summarize,
 )
 
 
-def main():
-    if len(sys.argv) != 2:
-        die("Usage: check_final_approval.py <pr-number>")
-    pr = sys.argv[1]
-    repo = os.environ.get("GITHUB_REPOSITORY")
-    if not repo:
-        die("GITHUB_REPOSITORY not set")
-
+def evaluate(repo, pr):
+    """Evaluate the gate for one PR. Returns (ok, description), where the
+    description is a one-line result short enough for a commit status
+    (post_approval_statuses.py). Exits via die() only on API or config
+    errors, never on a merely unsatisfied gate."""
     required = load_final_approvers(FINAL_APPROVERS_FILE)
     pr_data = fetch_pr(repo, pr)
     author = (pr_data.get("user") or {}).get("login")
@@ -74,8 +72,22 @@ def main():
     summarize(summary)
 
     if missing:
-        die("\nFinal-approver sign-off missing — gate not satisfied.")
+        print("\nFinal-approver sign-off missing — gate not satisfied.")
+        return False, f"Waiting for approval from {', '.join('@' + m for m in missing)}"
     print("\nFinal-approver sign-off satisfied.")
+    return True, satisfied_description(approved, self_attested)
+
+
+def main():
+    if len(sys.argv) != 2:
+        die("Usage: check_final_approval.py <pr-number>")
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    if not repo:
+        die("GITHUB_REPOSITORY not set")
+    ok, desc = evaluate(repo, sys.argv[1])
+    print(desc)
+    if not ok:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

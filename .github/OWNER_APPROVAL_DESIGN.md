@@ -23,7 +23,7 @@ Anyone — partner developers, customers, community, internal staff — can cont
 
 ## Final-approver gate
 
-GitHub's native "require review from specific teams" ruleset rule blocks a PR's own author from satisfying it, with no override, even when the author is the sole member of the required team — which is the normal case for `mim-final-approvers` today. Rather than requiring a manual "bypass rules" checkbox on every self-authored PR, this gate uses the same technique as `owner-approval`: a required CI status check (`final-approval`, `.github/workflows/final-approval.yml`) that reads `.github/final-approvers.yml` and passes if every listed username either has a current `APPROVED` review, or is the PR's own author (self-attested — identical rule to the one below for per-integration reviewers, for the identical reason). Keep `.github/final-approvers.yml` in sync with the `mim-final-approvers` team's actual membership by hand; it's deliberately a flat file rather than a team-membership API call, since the default Actions token has no org/team read scope.
+GitHub's native "require review from specific teams" ruleset rule blocks a PR's own author from satisfying it, with no override, even when the author is the sole member of the required team — which is the normal case for `mim-final-approvers` today. Rather than requiring a manual "bypass rules" checkbox on every self-authored PR, this gate uses the same technique as `owner-approval`: a required commit status (`final-approval`, posted by `.github/workflows/approval-gates.yml`) that reads `.github/final-approvers.yml` and passes if every listed username either has a current `APPROVED` review, or is the PR's own author (self-attested — identical rule to the one below for per-integration reviewers, for the identical reason). Keep `.github/final-approvers.yml` in sync with the `mim-final-approvers` team's actual membership by hand; it's deliberately a flat file rather than a team-membership API call, since the default Actions token has no org/team read scope.
 
 The `mim-final-approvers` team remains an "always" bypass actor on the ruleset as a safety valve (e.g. if this check has a bug), but routine merges shouldn't need it anymore.
 
@@ -31,14 +31,24 @@ The `mim-final-approvers` team remains an "always" bypass actor on the ruleset a
 
 Native branch protection cannot gate on a reviewer without write access. A GitHub Action can, because any reviewer's `APPROVED` review is recorded and readable via the API regardless of their access.
 
-The `owner-approval` job (`.github/workflows/owner-approval.yml`, logic in `.github/scripts/check_owner_approval.py`):
+The `owner-approval` status (posted by `.github/workflows/approval-gates.yml`, logic in `.github/scripts/check_owner_approval.py`):
 
 - determines which `Integrations/<Name>/` directories the PR touches (from the diff),
 - resolves the required reviewer(s) for those directories — from `.github/owner-reviewers.yml` on the base branch, or (see below) a self-declared entry for a brand-new directory,
 - reads the PR's reviews (`GET /repos/{owner}/{repo}/pulls/{n}/reviews`),
 - **passes only if every required reviewer has a current `APPROVED` review, or is the PR's own author** (self-attestation, below) — otherwise **fails**.
 
-It triggers on `pull_request_target` (repo context and a token even for fork PRs) and `pull_request_review` (re-evaluates the moment a reviewer approves, so merge unblocks without a dummy commit), and holds only `contents: read` + `pull-requests: read` on the gate job — it must never check out or run untrusted PR code. The `request-reviewers` job (same workflow, `pull-requests: write` + `issues: write`) auto-requests/mentions the resolved reviewer(s) on `opened`/`reopened`/`synchronize`; it never blocks merge, it only notifies.
+### How both gates report: commit statuses
+
+`owner-approval` and `final-approval` are commit statuses with those exact context names, posted on the PR's head SHA by `.github/scripts/post_approval_statuses.py` (pending while evaluating, then success, failure, or error, with a description naming who it's waiting for and a link to the run). A status context holds only its latest state, so each run replaces the previous result. They used to be check runs (job names), and a failed check run from an earlier event stayed on the SHA beside a later passing one, which kept the PR blocked until someone re-ran the old run (PR #29). The workflow's own job is named `approval-gates`, which is not a required context, and it stays green when a gate is merely unsatisfied. It goes red only when a gate errors.
+
+Triggers, all in `.github/workflows/approval-gates.yml` unless noted:
+
+- `pull_request_target` on `opened`, `reopened`, `synchronize`, `ready_for_review`, `labeled`, `unlabeled`. A push resets both statuses on the new SHA to pending, then to the fresh result, which is normally failure because the ruleset dismisses stale approvals on push.
+- Review `submitted`, `dismissed`, `edited`. There is no `pull_request_review_target`, and a `pull_request_review` run from a fork PR only gets a read-only token. So `.github/workflows/approval-gates-review-trigger.yml` runs on `pull_request_review` with no permissions and does nothing. Its completion triggers `approval-gates` through `workflow_run`, which runs from the default branch with `statuses: write`. That run finds the open PR whose head SHA (or branch name) matches the triggering run and recomputes from the PR's live state. It reads nothing from the triggering run.
+- `workflow_dispatch` with a PR number, for a manual re-evaluation.
+
+Security: the gate job holds `contents: read`, `pull-requests: read`, `statuses: write`. It always runs our scripts from the base branch tip and never checks out or runs PR code. PR content is only read through the API as data. A fork PR can edit its own copy of the review relay, but that copy runs read-only with no secrets, and the most it can do is fail to trigger a re-evaluation, which leaves the status at its last value. The `request-reviewers` job (same workflow, `pull-requests: write` + `issues: write`, `pull_request_target` only) auto-requests/mentions the resolved reviewer(s); it never blocks merge, it only notifies.
 
 ### Self-service reviewer declaration for new integrations
 
@@ -60,7 +70,7 @@ A PR carrying the `admin-bulk` label skips this gate entirely — `owner-approva
 
 This exists for a maintainer's own mechanical/repo-spanning changes — a schema field added across every integration, a bulk backfill — where routing dozens or hundreds of individual per-integration reviews (and notifying every one of those owners) would be pure overhead for a change no owner needs to weigh in on. It is deliberately **not** a substitute for routine per-integration review: applying the label to a PR that meaningfully changes one integration's content defeats the whole point of the gate.
 
-Applying a label requires write access, so an outside contributor can never grant themselves this bypass. `mim-contributors` members also hold write, so the bypass is honored only when the most recent application of the label was by someone listed in `.github/final-approvers.yml` (read from the PR's issue events). If anyone else applied it, both scripts ignore the label and run normally, and the gate summary says so. `final-approval` still requires a final approver either way. The `owner-approval.yml` workflow re-runs on `labeled`/`unlabeled` so the check flips the moment the label is added or removed, rather than staying stuck on a stale run. Apply the label at PR-creation time (e.g. `gh pr create --label admin-bulk`) when possible — added retroactively, `request-reviewers` may already have fired on the earlier `opened` event, so reviewers can still end up requested/mentioned before the label lands.
+Applying a label requires write access, so an outside contributor can never grant themselves this bypass. `mim-contributors` members also hold write, so the bypass is honored only when the most recent application of the label was by someone listed in `.github/final-approvers.yml` (read from the PR's issue events). If anyone else applied it, both scripts ignore the label and run normally, and the gate summary says so. `final-approval` still requires a final approver either way. The `approval-gates.yml` workflow re-runs on `labeled`/`unlabeled` so the status flips the moment the label is added or removed, rather than staying stuck on a stale run. Apply the label at PR-creation time (e.g. `gh pr create --label admin-bulk`) when possible — added retroactively, `request-reviewers` may already have fired on the earlier `opened` event, so reviewers can still end up requested/mentioned before the label lands.
 
 ## Contribution flow
 
@@ -90,6 +100,6 @@ No access of any kind is needed to contribute (public repo). External partners a
 - **`mim-final-approvers` is the only merge authority** and the native gate. `mim-contributors` holds write for internal staff but has no merge authority. Partners and the community fork.
 - **Reviewers need no repo access** on a public repo — internal or external, they fork/review with a plain GitHub account. Their `APPROVED` review is API-readable, and that is what the CI gate keys on.
 - **No CODEOWNERS means no auto-requested reviewers** — this is handled by the `request-reviewers` job.
-- **`pull_request_target` runs with repo secrets even for fork PRs** — never check out and execute untrusted PR code in that job; only read metadata/reviews via the API. The self-declaration mechanism above follows this same discipline: PR-head content is fetched and parsed as data, never executed.
-- **The `owner-approval` CI check is the single load-bearing gate for all per-integration review.** Nothing else backstops it, so its correctness and the `pull_request_target` security discipline matter.
+- **`pull_request_target` and `workflow_run` run with repo secrets and a write token even for fork PRs** — never check out and execute untrusted PR code in those jobs; only read metadata/reviews via the API. The self-declaration mechanism above follows this same discipline: PR-head content is fetched and parsed as data, never executed.
+- **The `owner-approval` status is the single load-bearing gate for all per-integration review.** Nothing else backstops it, so its correctness and the `pull_request_target` security discipline matter.
 - **Write access is repo-wide, not per-directory.** See the blast-radius note above.
