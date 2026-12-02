@@ -1,0 +1,99 @@
+# Enforces the owner-approval and final-approval gates
+# (.github/OWNER_APPROVAL_DESIGN.md) and reports each as a commit status.
+#
+# The required status checks `owner-approval` and `final-approval` in the
+# `marketplace-review` ruleset are commit statuses with those exact contexts,
+# posted by .github/scripts/post_approval_statuses.py on the PR's head SHA. A
+# status context keeps only its latest state, so every run replaces the
+# previous result. The job's own check run is named `approval-gates` (not a
+# required context) and stays green when a gate is merely unsatisfied, so an
+# old failed run can never block a merge.
+#
+# Security: this workflow always runs from the default branch with a write
+# token (statuses: write), including for fork PRs. It must NEVER check out or
+# execute PR code. It checks out the base branch only, runs our own scripts,
+# and reads the PR through the API as data.
+#
+# Triggers:
+# - pull_request_target: PR opened/updated/relabeled. Runs in base-repo
+#   context, so it can write statuses for fork PRs. A push (synchronize)
+#   resets both gates to pending, then failure until re-approved, since the
+#   ruleset dismisses stale approvals on push.
+# - workflow_run of approval-gates-review-trigger: there is no
+#   pull_request_review_target, and pull_request_review from a fork gets a
+#   read-only token. The trigger workflow does nothing itself. Its completion
+#   starts this workflow in base-repo context, which recomputes from live
+#   state and reads nothing from the triggering run.
+# - workflow_dispatch: manual re-evaluation of one PR (write access needed).
+name: approval-gates
+
+on:
+  pull_request_target:
+    branches: [main]
+    # labeled/unlabeled re-evaluates the moment a maintainer applies or
+    # removes the admin-bulk bypass label (BYPASS_LABEL in
+    # check_owner_approval.py).
+    types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled]
+  workflow_run:
+    workflows: [approval-gates-review-trigger]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: PR number to re-evaluate
+        required: true
+
+# Serialize runs for the same head commit so an older evaluation can't land
+# after a newer one. Each run recomputes from live PR state.
+concurrency:
+  group: approval-gates-${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || inputs.pr }}
+  cancel-in-progress: false
+
+jobs:
+  gates:
+    # Must not equal a required context (owner-approval / final-approval).
+    name: approval-gates
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    steps:
+      # Base branch tip only: our own scripts and mapping files, never the PR
+      # head. Not pull_request.base.sha, which stays at the commit the PR was
+      # opened against and would evaluate with stale mapping files after main
+      # moves. Every trigger reads the same files this way.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref || github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Evaluate gates and post commit statuses
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number || inputs.pr }}
+          RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          TARGET_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 .github/scripts/post_approval_statuses.py
+
+  request-reviewers:
+    name: request-reviewers
+    # Only when the PR changes (not on review events); never blocks merge.
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          persist-credentials: false
+
+      - name: Request mapped integration reviewers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: python3 .github/scripts/request_owner_reviewers.py "$PR"

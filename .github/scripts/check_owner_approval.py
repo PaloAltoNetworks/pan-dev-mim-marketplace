@@ -580,14 +580,16 @@ def check_bypass(repo, pr, pr_data):
     )
 
 
-def main():
-    if len(sys.argv) != 2:
-        die("Usage: check_owner_approval.py <pr-number>")
-    pr = sys.argv[1]
-    repo = os.environ.get("GITHUB_REPOSITORY")
-    if not repo:
-        die("GITHUB_REPOSITORY not set")
+def _mentions(users):
+    return ", ".join("@" + u for u in users)
 
+
+def evaluate(repo, pr):
+    """Evaluate the gate for one PR. Returns (ok, description), where the
+    description is a one-line, human-readable result short enough for a
+    commit status (post_approval_statuses.py). Prints the detailed result and
+    appends it to the step summary. Exits via die() only on API or config
+    errors, never on a merely unsatisfied gate."""
     # Fetched first and checked before any mapping/reviewer work: a PR labeled
     # for an admin bulk change skips this gate entirely, no matter how many
     # integrations it touches.
@@ -596,7 +598,7 @@ def main():
     if bypassed:
         print(bypass_msg)
         summarize(["## Integration reviewer gate", "", f"- ⏭️ {bypass_msg}"])
-        return
+        return True, f'Bypassed by the "{BYPASS_LABEL}" label'
 
     base_mapping = load_mapping(MAPPING_FILE)
     dirs = touched_integration_dirs(repo, pr)
@@ -611,7 +613,7 @@ def main():
         print(msg)
         summary += [msg]
         summarize(summary)
-        return
+        return True, "No integration directories changed"
     pr_author = (pr_data.get("user") or {}).get("login")
     resolved = resolve_required_reviewers(repo, pr, dirs, base_mapping, pr_data)
     approvers = current_approvers(repo, pr)
@@ -619,13 +621,16 @@ def main():
     print(f"Touched integrations: {', '.join(dirs)}")
     print(f"Current approvers:    {', '.join(sorted(approvers)) or '(none)'}")
 
-    failed = False
+    waiting = set()  # reviewers still to approve, across all directories
+    misconfigured = []  # directories that can't pass until the mapping changes
+    approved_by, self_attested_by = set(), set()
     for d in dirs:
         info = resolved[d]
         note, required, unmapped = info["note"], info["required"], info["unmapped_products"]
+        name = d.split("/", 1)[1]
 
         if note == NOTE_EXISTING_UNMAPPED:
-            failed = True
+            misconfigured.append(name)
             line = (
                 f"- ❌ `{d}` — no reviewer mapping in `{MAPPING_FILE}`. Add an entry before this "
                 "can merge (self-declared entries in this PR aren't trusted for integrations "
@@ -636,7 +641,7 @@ def main():
             continue
 
         if note == NOTE_NEW_UNMAPPED:
-            failed = True
+            misconfigured.append(name)
             line = (
                 f"- ❌ `{d}` — new integration with no reviewer declared. Add a line like "
                 f"`{d}: [your-github-username]` to `{MAPPING_FILE}` in this PR (see CONTRIBUTING.md)."
@@ -646,7 +651,7 @@ def main():
             continue
 
         if unmapped:
-            failed = True
+            misconfigured.append(name)
             line = (
                 f"- ❌ `{d}` — no reviewer mapped for product(s): {', '.join(sorted(unmapped))}. "
                 f"Add entries to `{MAPPING_FILE}`."
@@ -656,7 +661,7 @@ def main():
             continue
 
         if not required:
-            failed = True
+            misconfigured.append(name)
             line = f"- ❌ `{d}` — reviewer mapping resolves to no one. Add usernames to `{MAPPING_FILE}`."
             print(f"FAIL: {d} resolved to zero required reviewers")
             summary.append(line)
@@ -665,7 +670,7 @@ def main():
         if note == NOTE_SELF_DECLARED:
             summary.append(
                 f"- ℹ️ `{d}` — new integration; reviewer(s) self-declared in this PR: "
-                f"{', '.join('@' + r for r in sorted(required))}."
+                f"{_mentions(sorted(required))}."
             )
 
         # A required reviewer who is also the PR author is self-attested —
@@ -673,26 +678,58 @@ def main():
         # solo-maintained integration's own required review can ever pass.
         missing = sorted(r for r in required if r not in approvers and r != pr_author)
         if missing:
-            failed = True
-            line = f"- ❌ `{d}` — awaiting approval from: {', '.join('@' + m for m in missing)}"
+            waiting.update(missing)
+            line = f"- ❌ `{d}` — awaiting approval from: {_mentions(missing)}"
             print(f"FAIL: {d} awaiting approval from {', '.join(missing)}")
         else:
             approved = sorted(r for r in required if r in approvers)
             self_attested = sorted(r for r in required if r == pr_author)
+            approved_by.update(approved)
+            self_attested_by.update(self_attested)
             bits = []
             if approved:
-                bits.append(f"approved by {', '.join('@' + r for r in approved)}")
+                bits.append(f"approved by {_mentions(approved)}")
             if self_attested:
-                bits.append(f"{', '.join('@' + r for r in self_attested)} self-attested (PR author)")
+                bits.append(f"{_mentions(self_attested)} self-attested (PR author)")
             line = f"- ✅ `{d}` — " + "; ".join(bits)
             print(f"OK:   {d} satisfied ({'; '.join(bits)})")
         summary.append(line)
 
     summarize(summary)
 
-    if failed:
-        die("\nRequired integration-reviewer approval(s) missing — gate not satisfied.")
+    if misconfigured or waiting:
+        parts = []
+        if waiting:
+            parts.append(f"Waiting for approval from {_mentions(sorted(waiting))}")
+        if misconfigured:
+            parts.append(f"no reviewer mapped for {', '.join(misconfigured)}")
+        print("\nRequired integration-reviewer approval(s) missing — gate not satisfied.")
+        desc = "; ".join(parts)
+        return False, desc[0].upper() + desc[1:]
     print("\nAll required integration reviewers have approved.")
+    return True, satisfied_description(approved_by, self_attested_by)
+
+
+def satisfied_description(approved, self_attested):
+    """One-line status description for a satisfied gate."""
+    parts = []
+    if approved:
+        parts.append(f"Approved by {_mentions(sorted(approved))}")
+    if self_attested:
+        parts.append(f"{_mentions(sorted(self_attested))} self-attested as PR author")
+    return "; ".join(parts)
+
+
+def main():
+    if len(sys.argv) != 2:
+        die("Usage: check_owner_approval.py <pr-number>")
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    if not repo:
+        die("GITHUB_REPOSITORY not set")
+    ok, desc = evaluate(repo, sys.argv[1])
+    print(desc)
+    if not ok:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
