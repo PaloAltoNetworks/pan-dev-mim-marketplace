@@ -547,6 +547,29 @@ subheadings (include only the ones that apply):
 
 Do not add `<~PLATFORM>` wrappers or your own version/product headings.
 
+### Release dates
+
+The marketplace shows the date each version was published under its "Version X.Y.Z" heading, for
+example "Dec 7, 2026". By default that is the date the release note first landed on this
+repository's `main` branch, so you don't need to do anything for a new release.
+
+If a version was released before it reached this repository (for example, notes carried over
+from the previous marketplace), set the real date with a `date` field in front matter at the top
+of the per-version file:
+
+```markdown
+---
+date: 2024-03-15
+---
+
+#### Added
+- Initial release.
+```
+
+The value must be `YYYY-MM-DD`; anything else is ignored with a validator warning. The front
+matter is not displayed. This override is available only in the one-file-per-version format; a
+combined `CHANGELOG.md` always uses the date each `## Version` heading was added.
+
 ### Product-specific release notes
 
 By default a release-note file is **shared** — it shows for every product the integration

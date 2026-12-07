@@ -419,6 +419,17 @@ function validateVersioning(dir, meta) {
     }
   }
 
+  // Optional `date: YYYY-MM-DD` front matter on a per-version note overrides the date the
+  // marketplace shows for that version (otherwise taken from when the note landed on main).
+  for (const f of rnFiles) {
+    const content = fs.readFileSync(path.join(releaseNotesDir, f), 'utf8');
+    const fm = content.match(/^---\s*\n([\s\S]*?)\n---\s*\n/);
+    const date = fm && fm[1].match(/^date:[ \t]*["']?([^"'\n]*?)["']?[ \t]*$/m);
+    if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date[1])) {
+      warn(dir, `Release note "${f}" has "date: ${date[1]}" — expected "YYYY-MM-DD"; the marketplace ignores it`);
+    }
+  }
+
   // A release note is required for every declared version — either a matching per-version
   // file (shared or product-specific), or a "## Version X.Y.Z" section in any CHANGELOG file.
   for (const version of versions) {
