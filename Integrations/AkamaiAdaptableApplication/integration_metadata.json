@@ -2,7 +2,7 @@
   "name": "Akamai Adaptable Application",
   "description": "Discover the certificates on your Akamai network and automate their renewal and provisioning to Akamai.",
   "support": "Supported",
-  "currentVersion": "4.2.6",
+  "currentVersion": "4.2.7",
   "author": "Venafi",
   "categories": [
     "Load Balancer & ADC"
@@ -33,7 +33,7 @@
       "product": "Certificate Manager Self-Hosted",
       "overviewFile": "OVERVIEW-selfhosted.md",
       "downloadFiles": [
-        "AkamaiApplicationDriver_4.2.6.zip"
+        "AkamaiApplicationDriver_4.2.7.zip"
       ],
       "documentationFile": "DOCS-selfhosted.md",
       "license": "Software Tool License Agreement",
