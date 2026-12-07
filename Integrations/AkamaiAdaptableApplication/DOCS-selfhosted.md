@@ -1,4 +1,4 @@
-# Akamai Application Driver — Installation and Usage Guide (v4.2.6)
+# Akamai Application Driver — Installation and Usage Guide (v4.2.7)
 
 ## Introduction
 
@@ -125,7 +125,8 @@ For Onboard Discovery to use the Akamai Adaptable Application Driver, the driver
    |------|-------|--------------|
    | Application Credential | CMSH username credential | e.g. `AkamaiUser` |
    | PowerShell Script | `AkamaiApplicationDriver` | |
-   | Proxy URL | Proxy URL | Proxy with optional port, must begin with `http://`. |
+   | Proxy URL | Proxy URL | Proxy with optional port, e.g. `http://proxy.company.com:8080`. `http://` is added if no scheme is provided. Used for Akamai API calls only, regardless of any Windows proxy settings on the server. |
+   | Secondary Credential | Proxy username credential | Optional. Only needed if the proxy requires authentication. |
    | WebSDK URL | CMSH REST API Server URL | DNS name, e.g. `https://cmsh.company.com`. |
    | Enrollment Template JSON | blank for now | Populated later during discovery. |
    | API Integration Client ID | Client ID from earlier step | Leave blank if `AkamaiAutomation` was provided. |
@@ -260,13 +261,14 @@ Used when approval is needed for any warnings about the certificate sent by Akam
 5. Set the Credential field to the `Akamai JSON` credential created earlier.
 6. To log details of the workflow for troubleshooting purposes, check **Enable Debug Logging**.
 7. If a proxy server is in use, add it with its port to **Proxy URL**; otherwise leave blank.
-8. Set the **Akamai EnrollmentID Macro** to `$Config[$SelfDN$,"Text Field 5"]$`.
-9. If approval is always needed post-verification for the installed certificate, set **Always Approve (Optional)** to `yes`.
-10. Set **If Stage is:** to `803`.
-11. Set **Request Approval From** to `Approver assigned to object`.
-12. Set **Approval Reason Code** to `Akamai Enrollment Warnings Approval (Stage 803)`.
-13. Click **Save**.
-14. Apply the workflow to the folder where the Akamai device resides, as in the previous section, and click **Save**.
+8. If the proxy requires authentication, set **Secondary Credential** to a Username Credential for the proxy.
+9. Set the **Akamai EnrollmentID Macro** to `$Config[$SelfDN$,"Text Field 5"]$`.
+10. If approval is always needed post-verification for the installed certificate, set **Always Approve (Optional)** to `yes`.
+11. Set **If Stage is:** to `803`.
+12. Set **Request Approval From** to `Approver assigned to object`.
+13. Set **Approval Reason Code** to `Akamai Enrollment Warnings Approval (Stage 803)`.
+14. Click **Save**.
+15. Apply the workflow to the folder where the Akamai device resides, as in the previous section, and click **Save**.
 
 CMSH will stop before the `Update-Binding` function is run (Stage 803) and send an email to the approver(s) with a link to the workflow approval portal.
 
@@ -284,13 +286,14 @@ Used when approval is needed to move a certificate from staging to production in
 5. Set the Credential field to the `Akamai JSON` credential created earlier.
 6. To log details of the workflow for troubleshooting purposes, check **Enable Debug Logging**.
 7. If a proxy server is in use, add it with its port to **Proxy URL**; otherwise leave blank.
-8. Set the **Akamai EnrollmentID Macro** to `$Config[$SelfDN$,"Text Field 5"]$`.
-9. If approval is always needed to move the installed certificate to production, set **Always Approve (Optional)** to `yes`.
-10. Set **If Stage is:** to `804`.
-11. Set **Request Approval From** to `Approver assigned to object`.
-12. Set **Approval Reason Code** to `Akamai Approve Change Request for Production (Stage 804)`.
-13. Click **Save**.
-14. Apply the workflow to the folder where the Akamai device resides, as in the previous sections, and click **Save**.
+8. If the proxy requires authentication, set **Secondary Credential** to a Username Credential for the proxy.
+9. Set the **Akamai EnrollmentID Macro** to `$Config[$SelfDN$,"Text Field 5"]$`.
+10. If approval is always needed to move the installed certificate to production, set **Always Approve (Optional)** to `yes`.
+11. Set **If Stage is:** to `804`.
+12. Set **Request Approval From** to `Approver assigned to object`.
+13. Set **Approval Reason Code** to `Akamai Approve Change Request for Production (Stage 804)`.
+14. Click **Save**.
+15. Apply the workflow to the folder where the Akamai device resides, as in the previous sections, and click **Save**.
 
 CMSH will now stop before the `Activate-Certificate` function is run (Stage 804) and send an email to the approver(s) with a link to the workflow approval portal.
 
@@ -307,17 +310,18 @@ CMSH will now stop before the `Activate-Certificate` function is run (Stage 804)
 6. Set Credential to the `Akamai JSON` credential created earlier.
 7. To log details of the workflow for troubleshooting purposes, check **Enable Debug Logging**.
 8. If a proxy server is in use, add it with its port to **Proxy URL**; otherwise leave blank.
-9. Set **Akamai EnrollmentID Macro** to `$Config[$SelfDN$,"Text Field 5"]$`.
-10. Set **If Stage is:** to `800`.
-11. Set **Request Approval From** to `Approver assigned to object`.
-12. Set **Approval Reason Code** to `Akamai DualStack`.
-13. Set **OAuth Application Id** to the name of your API Integration.
-14. Set **OAuth Token Credential** to the Username Credential with access to the API Integration.
-15. Set **OAuth Scope** to `configuration:manage; certificate:approve,manage`.
-16. Click **Save**.
-17. Click on the Policy Tree folder where the Akamai applications are stored and select the **Workflow** tab.
-18. Click in the **Applied Workflows** box, browse to the workflow, select it, and click **Select**.
-19. Click **Save** on the policy folder to make the workflow effective.
+9. If the proxy requires authentication, set **Secondary Credential** to a Username Credential for the proxy.
+10. Set **Akamai EnrollmentID Macro** to `$Config[$SelfDN$,"Text Field 5"]$`.
+11. Set **If Stage is:** to `800`.
+12. Set **Request Approval From** to `Approver assigned to object`.
+13. Set **Approval Reason Code** to `Akamai DualStack`.
+14. Set **OAuth Application Id** to the name of your API Integration.
+15. Set **OAuth Token Credential** to the Username Credential with access to the API Integration.
+16. Set **OAuth Scope** to `configuration:manage; certificate:approve,manage`.
+17. Click **Save**.
+18. Click on the Policy Tree folder where the Akamai applications are stored and select the **Workflow** tab.
+19. Click in the **Applied Workflows** box, browse to the workflow, select it, and click **Select**.
+20. Click **Save** on the policy folder to make the workflow effective.
 
 ## Usage
 
