@@ -93,8 +93,13 @@ jobs:
         with:
           python-version: '3.x'
 
+      # 2-day dependency cooldown: only install releases uploaded at least
+      # 48h ago. PIP_UPLOADED_PRIOR_TO needs pip 25.3+.
       - name: Install semgrep
-        run: pip install semgrep
+        run: |
+          pip --version
+          export PIP_UPLOADED_PRIOR_TO="$(date -u -d '2 days ago' +%Y-%m-%dT%H:%M:%SZ)"
+          pip install semgrep
 
       # Semgrep's PowerShell ruleset is thin, so this mainly covers .py/.sh/.js
       # contributions. .ps1 (the dominant file type here) is covered instead
