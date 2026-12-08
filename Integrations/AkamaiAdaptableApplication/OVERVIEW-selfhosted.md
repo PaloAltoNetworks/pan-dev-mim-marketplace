@@ -14,7 +14,7 @@ Akamai manages certificates as part of the edge services it delivers, and those 
 
 The PowerShell Adaptable Application driver authenticates to the Akamai CPS API with API client credentials stored in Certificate Manager, Self-Hosted. Onboard discovery creates an application and certificate for each certificate on the Akamai production network and saves its enrollment ID for later renewals. Akamai generates the key and CSR, and the driver delivers the issued certificate back to the enrollment. Optional workflow scripts handle approval stages and dual-stack RSA/ECC orchestration. See the Documentation tab for installation and configuration.
 
-This driver is free to download. Support is provided under a paid support subscription, so please contact your account team for details.
+This driver is free to download and is community supported.
 
 **Solution Components**
 

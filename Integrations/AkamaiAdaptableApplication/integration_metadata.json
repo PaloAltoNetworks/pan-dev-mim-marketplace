@@ -31,19 +31,14 @@
   "productVariants": [
     {
       "product": "Certificate Manager Self-Hosted",
+      "support": "Community",
       "overviewFile": "OVERVIEW-selfhosted.md",
       "downloadFiles": [
         "AkamaiApplicationDriver_4.2.7.zip"
       ],
       "documentationFile": "DOCS-selfhosted.md",
       "license": "Software Tool License Agreement",
-      "licenseUrl": "https://www.paloaltonetworks.com/content/dam/pan/en_US/assets/pdf/legal/software-tool-license-agreement.pdf",
-      "supportPrice": "Paid",
-      "supportAcquisition": {
-        "type": "contact-sales",
-        "label": "Contact Your Account Team",
-        "description": "This driver is free to download. Support is provided under a paid support subscription — contact your account team for details."
-      }
+      "licenseUrl": "https://www.paloaltonetworks.com/content/dam/pan/en_US/assets/pdf/legal/software-tool-license-agreement.pdf"
     },
     {
       "product": "Certificate Manager SaaS",
