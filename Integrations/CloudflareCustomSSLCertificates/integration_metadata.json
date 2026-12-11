@@ -1,7 +1,7 @@
 {
   "name": "Cloudflare Custom SSL Certificates",
   "description": "Discover and automatically provision custom SSL certificates to Cloudflare edge services under your enterprise certificate policy.",
-  "support": "Community",
+  "support": "Supported",
   "currentVersion": "1.0.0",
   "author": "Venafi",
   "categories": [
@@ -23,6 +23,7 @@
     "Adaptable Framework - CA"
   ],
   "logoFile": "cloudflare.png",
+  "supportUrl": "https://community.cyberark.com/s/",
   "productVariants": [
     {
       "product": "Certificate Manager SaaS",
