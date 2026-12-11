@@ -2,7 +2,7 @@
   "name": "Actalis SSL",
   "description": "Request, renew and revoke Actalis DV, OV, EV and QWAC SSL certificates from Certificate Manager, Self-Hosted.",
   "support": "Supported",
-  "currentVersion": "1.0",
+  "currentVersion": "1.0.1",
   "author": "Actalis",
   "categories": [
     "Certificate Authority"
@@ -18,11 +18,13 @@
   ],
   "keywords": [],
   "downloadFiles": [
-    "Actalis_Adaptable_Script.ps1"
+    "Actalis_Adaptable_Script.ps1",
+    "LICENSE"
   ],
   "documentationFile": "DOCUMENTATION.md",
   "logoFile": "actalis.png",
   "supportUrl": "https://www.actalis.com/support",
   "price": "Free",
-  "license": "MIT"
+  "license": "MIT",
+  "licenseUrl": "https://github.com/PaloAltoNetworks/pan-dev-mim-marketplace/blob/main/Integrations/ActalisCA/LICENSE"
 }
