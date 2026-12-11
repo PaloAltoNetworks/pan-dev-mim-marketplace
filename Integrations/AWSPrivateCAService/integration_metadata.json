@@ -1,8 +1,8 @@
 {
   "name": "AWS Private CA Service",
-  "description": "Issue Kubernetes certificates from AWS Private CA with the open-source aws-privateca-issuer for cert-manager.",
+  "description": "Request and renew certificates from AWS Private CA and import the certificates it has already issued, under centralized policy and visibility.",
   "support": "Supported",
-  "currentVersion": "1.0.1",
+  "currentVersion": "1.1.0",
   "author": "Venafi",
   "categories": [
     "Certificate Authority"
@@ -12,16 +12,15 @@
     "Next-Gen Trust Security"
   ],
   "tags": [
-    "DevOps",
-    "Kubernetes",
-    "Open Source"
+    "Certificate Authority",
+    "Cloud"
   ],
   "useCases": [
     "Certificate Lifecycle Management"
   ],
   "keywords": [
-    "Private CA Service",
-    "REST"
+    "AWS",
+    "Private CA Service"
   ],
   "logoFile": "AWS-Light.png",
   "logoFileDark": "AWS-Dark.png",
@@ -32,8 +31,8 @@
       "overviewFile": "OVERVIEW-saas.md",
       "documentationLinks": [
         {
-          "title": "AWS Private CA Service Integration Guide",
-          "description": "Complete integration guide for AWS Private CA Service",
+          "title": "Create an AWS Private CA Connector",
+          "description": "Add AWS Private CA as a certificate authority in Certificate Manager, SaaS",
           "url": "https://docs.cyberark.com/mis-saas/vaas/certificates/ca/adding-aws-private-ca/"
         }
       ]
@@ -50,19 +49,5 @@
       ]
     }
   ],
-  "price": "Free",
-  "stagedProductVariants": [
-    {
-      "product": "Certificate Manager for Kubernetes",
-      "suffix": "k8s",
-      "note": "Staged pending product approval; not displayed.",
-      "documentationLinks": [
-        {
-          "title": "AWS Private CA Service Integration Guide",
-          "description": "Complete integration guide for AWS Private CA Service",
-          "url": "https://cert-manager.github.io/aws-privateca-issuer/"
-        }
-      ]
-    }
-  ]
+  "price": "Free"
 }
