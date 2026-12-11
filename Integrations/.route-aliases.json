@@ -283,5 +283,10 @@
     "from": "/marketplace/IntelTrustedCertificateService",
     "to": "/marketplace/CertManager",
     "reason": "archived — redirected to cert-manager"
+  },
+  {
+    "from": "/marketplace/AkeylessVaultPlatformforcertmanager",
+    "to": "/marketplace/AkeylessVaultPlatform",
+    "reason": "archived — redirected to Akeyless Vault Platform"
   }
 ]

@@ -20,7 +20,6 @@
     "AffirmTrustDVTLSSSL": { "categories": ["Certificate Authority"] },
     "AkamaiAdaptableApplication": { "categories": ["Load Balancer & ADC"] },
     "AkeylessVaultPlatform": { "categories": ["Secrets Management"] },
-    "AkeylessVaultPlatformForCertManager": { "categories": ["Secrets Management"] },
     "AlicloudALBAdaptableAppDriver": { "categories": ["Load Balancer & ADC"], "tags": ["ADC/Load Balancing", "Cloud", "Adaptable Framework"] },
     "AlicloudALBConnector": { "categories": ["Load Balancer & ADC"], "tags": ["ADC/Load Balancing", "Cloud"] },
     "AlicloudPrivateCAAdaptableCADriverCertificateManagement": { "categories": ["Certificate Authority"], "tags": ["Certificate Authority", "Cloud", "Adaptable Framework"] },
