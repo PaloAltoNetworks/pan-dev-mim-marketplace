@@ -258,5 +258,35 @@
     "from": "/marketplace/AWSPrivateCAwKeyUsageExtendedKeyUsage",
     "to": "/marketplace",
     "reason": "unlisted — remove this entry when the listing returns"
+  },
+  {
+    "from": "/marketplace/CloudflareOriginCA",
+    "to": "/marketplace/CertManager",
+    "reason": "archived — redirected to cert-manager"
+  },
+  {
+    "from": "/marketplace/CloudflareCFSSLMultirootca",
+    "to": "/marketplace/CertManager",
+    "reason": "archived — redirected to cert-manager"
+  },
+  {
+    "from": "/marketplace/NokiaNetguardCertificateManager",
+    "to": "/marketplace/CertManager",
+    "reason": "archived — redirected to cert-manager"
+  },
+  {
+    "from": "/marketplace/AWSKMS",
+    "to": "/marketplace/CertManager",
+    "reason": "archived — redirected to cert-manager"
+  },
+  {
+    "from": "/marketplace/IntelTrustedCertificateService",
+    "to": "/marketplace/CertManager",
+    "reason": "archived — redirected to cert-manager"
+  },
+  {
+    "from": "/marketplace/AkeylessVaultPlatformforcertmanager",
+    "to": "/marketplace/AkeylessVaultPlatform",
+    "reason": "archived — redirected to Akeyless Vault Platform"
   }
 ]

@@ -1,32 +1,25 @@
 # AWS Private CA Service
 
-Kubernetes workloads on AWS often need private certificates from the same AWS Private CA that the rest of the organization uses. cert-manager, the standard certificate controller for Kubernetes, does not include a built-in issuer for AWS Private CA.
+AWS Private Certificate Authority provides private CAs managed by AWS. Next-Gen Trust Security connects to AWS Private CA as a certificate authority, so you can request and renew private certificates from your AWS CA and manage them alongside every other certificate in your inventory.
 
-aws-privateca-issuer is an open-source cert-manager external issuer, maintained by the cert-manager project, that sends certificate requests from the cluster to AWS Private CA for signing. When you connect the cluster to Next-Gen Trust Security, the certificates that cert-manager issues become visible alongside the rest of your inventory. Next-Gen Trust Security can also add AWS Private CA directly as a certificate authority through its AWS Private CA connector, currently a Preview feature.
+Request policies decide which teams can request certificates from which AWS Private CA products, so certificates issued in AWS follow the same rules as the rest of your PKI.
 
 **Value Highlights**
 
-- **Issue private certificates from AWS Private CA** through standard cert-manager Certificate resources.
-- **Keep one private PKI** for Kubernetes and non-Kubernetes workloads.
-- **Renew automatically** before certificates expire, through cert-manager.
-- **Gain visibility** of cluster certificates by connecting the cluster to Next-Gen Trust Security.
-- **Install easily** with a Helm chart or, on Amazon EKS, as an EKS add-on.
+- **Issue from AWS private CAs**: request and renew certificates from AWS Private CA through Next-Gen Trust Security.
+- **Import existing certificates**: bring certificates the CA has already issued into your inventory, with optional scheduled import.
+- **Enforce policy**: map AWS Private CA products to request policies so only approved certificates are issued.
+- **Reduce PKI overhead**: use AWS-managed CAs instead of running your own CA servers.
 
 **How it Works**
 
-The issuer runs as a controller in your cluster and provides two resources, AWSPCAIssuer and the cluster-wide AWSPCAClusterIssuer, that point to an AWS Private CA by ARN. cert-manager routes Certificate requests for those issuers to the controller, which calls AWS Private CA to sign them. The issuer is free, but it requires an AWS Private CA subscription. See the Documentation tab for setup.
+You add an AWS Private CA Connector under **Configuration > Certificate Integrations > Certificate Authorities**, choose a VSatellite, and enter the AWS region, the ARN of your private CA and an AWS access key and secret key. The AWS integration IAM role needs the AWS Private CA and ACM permissions listed in the documentation. After a connection test, you choose which CA products to map to request policies and whether to import revoked or expired certificates. The CA is then available to request policies. See the documentation link for setup steps.
+
+**Applicability**
+
+The AWS Private CA connector is a Preview feature and isn't yet generally available. Functionality and behavior can change before general availability.
 
 **Solution Components**
 
-- Next-Gen Trust Security
-- cert-manager in a Kubernetes cluster
-- aws-privateca-issuer and an AWS Private CA
-
-**Additional Resources**
-
-- [aws-privateca-issuer project](https://github.com/cert-manager/aws-privateca-issuer)
-- [cert-manager at CNCF](https://www.cncf.io/projects/cert-manager/)
-
-**About AWS Private CA**
-
-[AWS Private Certificate Authority](https://aws.amazon.com/private-ca/) is a highly available managed CA service that helps organizations secure applications and devices with private certificates. You can automate CA and certificate management with API calls, the AWS CLI or AWS CloudFormation.
+- Next-Gen Trust Security with at least one active VSatellite
+- [AWS Private Certificate Authority](https://aws.amazon.com/private-ca/)
