@@ -1,9 +1,9 @@
 <#
 //---------------------------------------------------------------------------
-// Actalis_Adaptable_Script.ps1
+// Actalis SSL: Actalis_Adaptable_Script.ps1
 //---------------------------------------------------------------------------
 // SPDX-License-Identifier: MIT
-// License: https://github.com/PaloAltoNetworks/pan-dev-mim-marketplace/blob/main/Integrations/ActalisCA/LICENSE
+// License: https://github.com/PaloAltoNetworks/pan-dev-mim-marketplace/blob/main/LICENSE
 //---------------------------------------------------------------------------
 #>
 

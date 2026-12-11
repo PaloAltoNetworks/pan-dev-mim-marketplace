@@ -18,13 +18,11 @@
   ],
   "keywords": [],
   "downloadFiles": [
-    "Actalis_Adaptable_Script.ps1",
-    "LICENSE"
+    "Actalis_Adaptable_Script.ps1"
   ],
   "documentationFile": "DOCUMENTATION.md",
   "logoFile": "actalis.png",
   "supportUrl": "https://www.actalis.com/support",
   "price": "Free",
-  "license": "MIT",
-  "licenseUrl": "https://github.com/PaloAltoNetworks/pan-dev-mim-marketplace/blob/main/Integrations/ActalisCA/LICENSE"
+  "license": "MIT"
 }
