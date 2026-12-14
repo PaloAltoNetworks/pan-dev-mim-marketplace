@@ -108,6 +108,7 @@ warnInvalidAnnouncements();
 
 const integrationsDir = path.join(__dirname, "../Integrations");
 const integrationDatesPath = path.join(integrationsDir, ".integration-dates.json");
+const releaseDatesPath = path.join(integrationsDir, ".release-dates.json");
 const outputJsonPath = path.join(__dirname, "src/data/integrations.json");
 const outputDocsDir = path.join(__dirname, "docs/marketplace");
 const logoDestDir = path.join(__dirname, "static/img/integrations");
@@ -265,10 +266,15 @@ function releaseNotesEntriesFromFiles(releaseNotesDir, suffix) {
         .filter(Boolean)
         // Shared notes (no suffix) always apply; suffixed notes only for the matching product.
         .filter((e) => !e.fileSuffix || e.fileSuffix === suffix)
-        .map((e) => ({
-            version: e.version,
-            body: sanitizeMDX(fs.readFileSync(path.join(releaseNotesDir, e.file), 'utf8')),
-        }));
+        .map((e) => {
+            const raw = fs.readFileSync(path.join(releaseNotesDir, e.file), 'utf8');
+            return {
+                version: e.version,
+                dateKey: e.fileSuffix ? `${e.version}-${e.fileSuffix}` : e.version,
+                dateOverride: releaseNoteDateOverride(raw, path.join(releaseNotesDir, e.file)),
+                body: sanitizeMDX(stripFrontmatter(raw)),
+            };
+        });
 }
 
 // Combined-changelog format: CHANGELOG[-<suffix>].md with one "## Version X.Y.Z" section per
@@ -283,15 +289,58 @@ function releaseNotesEntriesFromChangelog(releaseNotesDir, suffix) {
 
     const entries = [];
     for (const file of files) {
+        const fileSuffix = file.match(CHANGELOG_FILE_PATTERN)[1]?.toLowerCase() || null;
         const content = fs.readFileSync(path.join(releaseNotesDir, file), 'utf8');
         const headings = [...content.matchAll(CHANGELOG_VERSION_HEADING)];
         headings.forEach((m, i) => {
             const start = m.index + m[0].length;
             const end = i + 1 < headings.length ? headings[i + 1].index : content.length;
-            entries.push({ version: m[1], body: sanitizeMDX(content.slice(start, end).trim()) });
+            entries.push({
+                version: m[1],
+                dateKey: fileSuffix ? `${m[1]}-${fileSuffix}` : m[1],
+                body: sanitizeMDX(content.slice(start, end).trim()),
+            });
         });
     }
     return entries;
+}
+
+// Optional `date: YYYY-MM-DD` front matter on a per-version release note. It overrides the
+// synced git date, for versions whose real release predates the marketplace import.
+function releaseNoteDateOverride(raw, filePath) {
+    const fm = raw.match(/^---\s*\n([\s\S]*?)\n---\s*\n/);
+    if (!fm) return null;
+    const line = fm[1].match(/^date:[ \t]*["']?([^"'\n]*?)["']?[ \t]*$/m);
+    if (!line) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(line[1])) return line[1];
+    console.warn(`⚠️  ${path.relative(integrationsDir, filePath)}: ignoring "date: ${line[1]}" — expected YYYY-MM-DD`);
+    return null;
+}
+
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// Synced release dates equal to one of these are bulk-commit dates, not release dates, so they
+// render no date. A `date:` front-matter override on the note still shows.
+const UNKNOWN_RELEASE_DATES = new Set([
+    "2026-11-06T13:58:28-08:00", // 444fc80, marketplace initial import from the old marketplace
+    "2026-11-18T14:20:07-08:00", // c9cd1cc, bulk listing content cleanup (new SaaS and NGTS notes)
+]);
+
+// "2026-12-07T09:45:28-08:00" or "2026-12-07" -> { iso: "2026-12-07", label: "Dec 7, 2026" }.
+// Reads the calendar date as written (the marketplace commit's own offset) rather than parsing
+// into the build machine's time zone, so a late-evening commit doesn't shift a day.
+function formatReleaseDate(value) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? '');
+    const month = m && MONTHS_SHORT[Number(m[2]) - 1];
+    if (!month) return null;
+    return { iso: `${m[1]}-${m[2]}-${m[3]}`, label: `${month} ${Number(m[3])}, ${m[1]}` };
+}
+
+function resolveReleaseDate(entry, listingReleaseDates) {
+    if (entry.dateOverride) return formatReleaseDate(entry.dateOverride);
+    const synced = listingReleaseDates?.[entry.dateKey];
+    if (!synced || UNKNOWN_RELEASE_DATES.has(synced)) return null;
+    return formatReleaseDate(synced);
 }
 
 function sortReleaseNotesNewestFirst(entries) {
@@ -322,7 +371,7 @@ function sortReleaseNotesNewestFirst(entries) {
  * Returns '' when no matching notes exist — callers use that to decide whether the tab exists.
  * No leading "## Release Notes" heading: the tab label already says that.
  */
-function buildReleaseNotes(releaseNotesDir, suffix, downloadButtonsMarkup = '') {
+function buildReleaseNotes(releaseNotesDir, suffix, downloadButtonsMarkup = '', listingReleaseDates = {}) {
     if (!fs.existsSync(releaseNotesDir)) return '';
 
     const changelogEntries = releaseNotesEntriesFromChangelog(releaseNotesDir, suffix);
@@ -336,7 +385,13 @@ function buildReleaseNotes(releaseNotesDir, suffix, downloadButtonsMarkup = '') 
 
     let block = '';
     sorted.forEach((e, i) => {
-        block += `### Version ${e.version}\n`;
+        block += `### Version ${e.version}\n\n`;
+        // On its own line under the heading, not inside it, so the heading's anchor id
+        // (#version-427) stays the same whether or not a date is known.
+        const date = resolveReleaseDate(e, listingReleaseDates);
+        if (date) {
+            block += `<p className="release-note-date"><time dateTime="${date.iso}">${date.label}</time></p>\n\n`;
+        }
         block += e.body + "\n\n";
         if (i === 0 && downloadButtonsMarkup) {
             block += downloadButtonsMarkup + "\n\n";
@@ -458,6 +513,21 @@ function loadIntegrationDates() {
         return JSON.parse(fs.readFileSync(integrationDatesPath, "utf8"));
     } catch {
         console.warn("⚠️  No Integrations/.integration-dates.json — falling back to local git history for listing dates");
+        return {};
+    }
+}
+
+/**
+ * Per-version release-note dates recorded by .gitlab/scripts/record-release-dates.py (run by
+ * the sync scripts) from the marketplace repo's history: { listing: { "<version>[-<suffix>]":
+ * ISO date } }. Absent on a fresh checkout that has never run a sync, in which case release
+ * notes render without dates (unless a note sets `date:` front matter).
+ */
+function loadReleaseDates() {
+    try {
+        return JSON.parse(fs.readFileSync(releaseDatesPath, "utf8"));
+    } catch {
+        console.warn("⚠️  No Integrations/.release-dates.json — release notes will show only front-matter dates");
         return {};
     }
 }
@@ -620,6 +690,7 @@ async function generateGalleryData() {
     const gallery = [];
     const productsByFolder = {}; // for warnUnknownDownloadsConfigKeys
     const integrationDates = loadIntegrationDates();
+    const releaseDates = loadReleaseDates();
 
     if (!fs.existsSync(path.dirname(outputJsonPath))) {
         fs.mkdirSync(path.dirname(outputJsonPath), { recursive: true });
@@ -778,7 +849,7 @@ async function generateGalleryData() {
                     // Release Notes tab content — computed once here (reusing `suffix`) and
                     // reused verbatim both for the needsTabs/import check and the tab emission
                     // below, so the two never disagree about whether this variant has notes.
-                    variant._resolved.releaseNotesBlock = buildReleaseNotes(releaseNotesDir, suffix);
+                    variant._resolved.releaseNotesBlock = buildReleaseNotes(releaseNotesDir, suffix, '', releaseDates[folder]);
                 });
 
                 // Top-level `author` is a flat legacy field consumed by the grid card, CSV
@@ -1218,7 +1289,7 @@ ${imports}
                     const downloadButtonsMarkup = variant._resolved?.suppressedDownloadFiles
                         ? (PAID_CTA_TYPES.has(variant._resolved?.primaryCta?.type) ? '' : DOWNLOADS_DISABLED_NOTICE)
                         : buildDownloadButtonsMarkup(variant._resolved?.downloadUrls);
-                    let releaseNotesTabContent = buildReleaseNotes(releaseNotesDir, suffix, downloadButtonsMarkup);
+                    let releaseNotesTabContent = buildReleaseNotes(releaseNotesDir, suffix, downloadButtonsMarkup, releaseDates[folder]);
                     if (!releaseNotesTabContent && downloadButtonsMarkup) {
                         // Defensive fallback: every integration is expected to have a release
                         // note (validate-integration.js errors otherwise), but never silently

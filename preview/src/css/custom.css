@@ -1013,6 +1013,15 @@ html[data-mim-variant-pending] .integration-detail-layout {
   border-top-left-radius: 0;
 }
 
+/* Release Notes tab: the date a version was published, tucked under its "Version X.Y.Z" heading
+   (emitted by buildReleaseNotes in generate-gallery.js) */
+.release-note-date {
+  margin-top: calc(var(--ifm-heading-margin-bottom) * -0.75);
+  margin-bottom: var(--ifm-spacing-vertical);
+  font-size: 0.875rem;
+  color: var(--ifm-color-content-secondary);
+}
+
 .integration-detail-sidebar {
   flex: 0 0 320px;
   width: 320px;
