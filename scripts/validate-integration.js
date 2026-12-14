@@ -838,17 +838,89 @@ function emitGithub() {
   fs.appendFileSync(summaryPath, out.join('\n') + '\n');
 }
 
-function run(targetDir, { github = false } = {}) {
+// ---------------------------------------------------------------------------------------------
+// Integrations/.route-aliases.json redirects retired /marketplace/<routeId> URLs. The site
+// generator (pan-dev-mim docs/generate-gallery.js, writeRouteRedirects) silently drops any alias
+// whose target is not a live route, or whose source still is one, so the old page keeps being
+// served. Route IDs come from the listing name with every non-alphanumeric character removed
+// (falling back to the folder name), not from the directory name: "cert-manager" is
+// /marketplace/certmanager. Keep routeIdFor() in step with generate-gallery.js.
+const ROUTE_ALIASES_FILE = '.route-aliases.json';
+
+function routeIdFor(folder, meta) {
+  const name = typeof meta.name === 'string' ? meta.name : '';
+  return name.replace(/[^a-zA-Z0-9]/g, '') || folder.replace(/[^a-zA-Z0-9]/g, '');
+}
+
+function liveRoutes(integrationsDir) {
+  const routes = new Map();
+  for (const folder of fs.readdirSync(integrationsDir)) {
+    if (folder.startsWith('.')) continue;
+    const metaPath = path.join(integrationsDir, folder, 'integration_metadata.json');
+    if (!fs.existsSync(metaPath)) continue;
+    let meta;
+    try {
+      meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+    } catch {
+      continue; // reported by validateDirectory
+    }
+    routes.set(`/marketplace/${routeIdFor(folder, meta)}`, folder);
+  }
+  return routes;
+}
+
+function validateRouteAliases(integrationsDir) {
+  const aliasPath = path.join(integrationsDir, ROUTE_ALIASES_FILE);
+  if (!fs.existsSync(aliasPath)) return;
+  let aliases;
+  try {
+    aliases = JSON.parse(fs.readFileSync(aliasPath, 'utf8'));
+  } catch (e) {
+    error(integrationsDir, `${ROUTE_ALIASES_FILE} is not valid JSON: ${e.message}`);
+    return;
+  }
+  if (!Array.isArray(aliases)) {
+    error(integrationsDir, `${ROUTE_ALIASES_FILE} must be a JSON array of { "from", "to" } entries`);
+    return;
+  }
+  const routes = liveRoutes(integrationsDir);
+  const lowerRoutes = new Map([...routes.keys()].map((r) => [r.toLowerCase(), r]));
+  const seen = new Set();
+  aliases.forEach((a, i) => {
+    const from = a && a.from;
+    const to = a && a.to;
+    if (typeof from !== 'string' || typeof to !== 'string') {
+      error(integrationsDir, `${ROUTE_ALIASES_FILE} entry ${i} needs string "from" and "to" fields`);
+      return;
+    }
+    if (seen.has(from)) error(integrationsDir, `${ROUTE_ALIASES_FILE} lists "${from}" more than once`);
+    seen.add(from);
+    // '/marketplace' (the catalog index) is a valid target for archived listings.
+    if (to !== '/marketplace' && !routes.has(to)) {
+      const near = lowerRoutes.get(to.toLowerCase());
+      const hint = near ? ` — did you mean "${near}"? Route IDs are case-sensitive` : ' — route IDs come from the listing name with non-alphanumeric characters removed, not the directory name';
+      error(integrationsDir, `${ROUTE_ALIASES_FILE} redirects "${from}" to "${to}", which is not a live listing route, so the site drops the redirect${hint}`);
+    }
+    if (routes.has(from)) {
+      error(integrationsDir, `${ROUTE_ALIASES_FILE} redirects "${from}", which is still a live listing (Integrations/${routes.get(from)}), so the site drops the redirect — remove the entry`);
+    }
+  });
+}
+
+function run(targetDir, { github = false, integrationsDir = INTEGRATIONS_DIR } = {}) {
   const dirs = targetDir
     ? [path.resolve(targetDir)]
-    : fs.readdirSync(INTEGRATIONS_DIR)
+    : fs.readdirSync(integrationsDir)
         .filter(d => !d.startsWith('.'))
-        .map(d => path.join(INTEGRATIONS_DIR, d))
+        .map(d => path.join(integrationsDir, d))
         .filter(d => fs.statSync(d).isDirectory());
 
   for (const dir of dirs) {
     validateDirectory(dir);
   }
+
+  // Aliases span every listing, so they are only checked on a full run.
+  if (!targetDir) validateRouteAliases(integrationsDir);
 
   console.log(`\nValidated ${totalChecked} integration(s)`);
 
@@ -869,8 +941,11 @@ function run(targetDir, { github = false } = {}) {
   if (errors.length > 0) process.exit(1);
 }
 
-// Usage: validate-integration.js [--github] [Integrations/<Dir>]
+// Usage: validate-integration.js [--github] [--integrations-dir=<dir>] [Integrations/<Dir>]
+// --integrations-dir replaces Integrations/ for a full run (used by the tests' fixtures).
 const args = process.argv.slice(2);
 const github = args.includes('--github');
+const dirArg = args.find(a => a.startsWith('--integrations-dir='));
+const integrationsDir = dirArg ? path.resolve(dirArg.slice('--integrations-dir='.length)) : INTEGRATIONS_DIR;
 const target = args.find(a => !a.startsWith('--')) || null;
-run(target, { github });
+run(target, { github, integrationsDir });

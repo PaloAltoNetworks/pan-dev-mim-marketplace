@@ -261,27 +261,27 @@
   },
   {
     "from": "/marketplace/CloudflareOriginCA",
-    "to": "/marketplace/CertManager",
+    "to": "/marketplace/certmanager",
     "reason": "archived — redirected to cert-manager"
   },
   {
     "from": "/marketplace/CloudflareCFSSLMultirootca",
-    "to": "/marketplace/CertManager",
+    "to": "/marketplace/certmanager",
     "reason": "archived — redirected to cert-manager"
   },
   {
     "from": "/marketplace/NokiaNetguardCertificateManager",
-    "to": "/marketplace/CertManager",
+    "to": "/marketplace/certmanager",
     "reason": "archived — redirected to cert-manager"
   },
   {
     "from": "/marketplace/AWSKMS",
-    "to": "/marketplace/CertManager",
+    "to": "/marketplace/certmanager",
     "reason": "archived — redirected to cert-manager"
   },
   {
     "from": "/marketplace/IntelTrustedCertificateService",
-    "to": "/marketplace/CertManager",
+    "to": "/marketplace/certmanager",
     "reason": "archived — redirected to cert-manager"
   },
   {
