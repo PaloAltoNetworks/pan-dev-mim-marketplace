@@ -579,3 +579,65 @@ test('--github emits ::error annotations pointing at integration_metadata.json a
     cleanup(dir);
   }
 });
+
+// .route-aliases.json is checked only on a full run, against the route IDs the site generates
+// from listing names (non-alphanumerics stripped), so these build a whole fixture Integrations/.
+function makeIntegrationsFixture(aliases) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pdmm-aliases-test-'));
+  const listing = makeFixture({ name: 'cert-manager' });
+  fs.cpSync(listing, path.join(root, 'CertManager'), { recursive: true });
+  cleanup(listing);
+  fs.writeFileSync(path.join(root, '.route-aliases.json'), JSON.stringify(aliases, null, 2));
+  return root;
+}
+
+function runFullValidator(root) {
+  const result = spawnSync('node', [SCRIPT, `--integrations-dir=${root}`], { encoding: 'utf8' });
+  return { status: result.status, stdout: result.stdout };
+}
+
+test('route aliases to a live route ID or the catalog index pass', () => {
+  const root = makeIntegrationsFixture([
+    { from: '/marketplace/OldListing', to: '/marketplace/certmanager' },
+    { from: '/marketplace/RetiredListing', to: '/marketplace' },
+  ]);
+  try {
+    const { status, stdout } = runFullValidator(root);
+    assert.equal(status, 0, stdout);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('a route alias whose target is the directory name, not the route ID, errors with a hint', () => {
+  const root = makeIntegrationsFixture([{ from: '/marketplace/OldListing', to: '/marketplace/CertManager' }]);
+  try {
+    const { status, stdout } = runFullValidator(root);
+    assert.notEqual(status, 0);
+    assert.match(stdout, /redirects "\/marketplace\/OldListing" to "\/marketplace\/CertManager", which is not a live listing route/);
+    assert.match(stdout, /did you mean "\/marketplace\/certmanager"/);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('a route alias from a live listing errors', () => {
+  const root = makeIntegrationsFixture([{ from: '/marketplace/certmanager', to: '/marketplace' }]);
+  try {
+    const { status, stdout } = runFullValidator(root);
+    assert.notEqual(status, 0);
+    assert.match(stdout, /redirects "\/marketplace\/certmanager", which is still a live listing/);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('route aliases are not checked when validating a single listing', () => {
+  const root = makeIntegrationsFixture([{ from: '/marketplace/OldListing', to: '/marketplace/Missing' }]);
+  try {
+    const { status, stdout } = runValidator(path.join(root, 'CertManager'));
+    assert.equal(status, 0, stdout);
+  } finally {
+    cleanup(root);
+  }
+});
