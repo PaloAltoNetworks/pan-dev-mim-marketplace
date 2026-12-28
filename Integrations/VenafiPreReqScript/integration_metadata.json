@@ -1,0 +1,38 @@
+{
+  "name": "TPF Self-Hosted PreRequisite Check",
+  "listingType": "tool",
+  "description": "Checks Windows Servers for prerequisites before installing TPF 25.x. Use the UpgradeReadiness tool for 26.x and above.",
+  "support": "Community",
+  "currentVersion": "4.6.0",
+  "releaseDate": "2026-09-21",
+  "author": "Community",
+  "supportEmail": "cybr-mis.support@paloaltonetworks.com",
+  "categories": [
+    "Installation & Operations"
+  ],
+  "products": [
+    "Certificate Manager Self-Hosted"
+  ],
+  
+  "tags": [
+    "Automation/Orchestration",
+    "Certificate Manager",
+    "Web Server"
+  ],
+  "useCases": [
+    "Certificate Lifecycle Management"
+  ],
+  "keywords": [
+    "Windows Server",
+    "PowerShell 5.1"
+  ],
+  "downloadFiles": [
+    "Venafi-PreReq-Check.ps1",
+    "Venafi-PreReq-Auto.ps1",
+    "UserRights.psm1",
+    "Venafi-PreReq-Check_4.6.zip"
+  ],
+  "documentationFile": "DOCUMENTATION.md",
+  "price": "Free",
+  "license": "Marketplace Terms of Use"
+}
