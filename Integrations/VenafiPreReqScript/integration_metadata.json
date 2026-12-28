@@ -34,5 +34,6 @@
   ],
   "documentationFile": "DOCUMENTATION.md",
   "price": "Free",
-  "license": "Marketplace Terms of Use"
+  "license": "Marketplace Terms of Use",
+  "licenseUrl": "https://www.paloaltonetworks.com/content/dam/pan/en_US/assets/pdf/legal/panw-marketplace-terms-of-use-for-cortex-and-mim.pdf"
 }
