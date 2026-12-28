@@ -4,7 +4,7 @@ When installing or upgrading Trust Protection Foundation 25.x on a Windows Serve
 
 **Value Highlights**
 
-- **Ensure all prerequisites are present**: runs checks of all required prerequisites for the verion of TPF being installed.
+- **Ensure all prerequisites are present**: runs checks of all required prerequisites for the version of TPF being installed.
 - **Check database and local system account configuration**: Validates administrator and SQL accounts are properly configured on the host.
 - **Install prerequisites if they are missing**: if prerequisites are missing can either install from the current directory or download and install.
 - **Save time**: remove manual installations and downloads.
@@ -17,6 +17,6 @@ Windows Server commands. It can install missing MSIs that have been obtained fro
 **Solution Components**
 
 - Certificate Manager, Self-Hosted
-- The target system and the versions it supports
+- Windows Server 2016-2025, TPF 24.x-25.x
 
 **Certificate Manager, Self-Hosted is the product formerly known as Venafi Trust Protection Platform**
