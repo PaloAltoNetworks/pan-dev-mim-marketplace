@@ -336,6 +336,14 @@ variant but **not** another, set an explicit empty array on the variant that sho
 
 Every filename listed must exist in the folder (the validator errors otherwise); `[]` is valid.
 
+`downloadFiles` decides what customers can download. Other files in the folder are not offered, so you can keep loose source files next to a `.zip` for reviewers to read in the pull request. If you only want the `.zip` offered, list only the `.zip`:
+
+```json
+"downloadFiles": ["MyDriver_1.2.zip"]
+```
+
+Files are stored and served exactly as you commit them, byte for byte. This matters for signed PowerShell scripts: an Authenticode signature covers the exact bytes of the script, CRLF line endings included, so the repository keeps `.ps1`, `.psm1`, and `.psd1` files as committed and never converts their line endings. Commit the signed file itself, not a copy an editor has re-saved. If a `.ps1` or `.psm1` in `downloadFiles` contains a signature block (`# SIG # Begin signature block`) but has LF line endings, the signature cannot verify and the validator warns.
+
 Wherever you set a non-empty `downloadFiles`, set `license` alongside it: at the root for a single-product listing, on the same variant otherwise. The validator warns if it's missing. See [License](#license) for which license applies.
 
 ### License

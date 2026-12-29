@@ -115,6 +115,8 @@ with `primaryCta` (`{ "type": "download|docs|link|contact-sales|contact-partner"
 To ship a download on one variant but not another, set `"downloadFiles": []` on the variant that
 should have none. See [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) for details.
 
+`downloadFiles` decides what customers can download, and only the files it lists are offered. You can keep loose source files next to a `.zip` so reviewers can read them in the pull request; if you only want the `.zip` offered, list only the `.zip`. Every file is stored and served exactly as you commit it, so a signed PowerShell script keeps its CRLF line endings and its Authenticode signature still verifies. Commit the signed file itself, not a copy an editor has re-saved. See [Downloads per variant](INTEGRATION_GUIDE.md#downloads-downloadfiles-per-variant) in INTEGRATION_GUIDE.md.
+
 ## Metadata requirements
 
 - `name`, `description`, `products`, and `price` are required fields
