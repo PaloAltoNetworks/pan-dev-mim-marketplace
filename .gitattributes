@@ -13,3 +13,12 @@
 *.pdf binary
 *.woff binary
 *.woff2 binary
+*.zip binary
+
+# PowerShell scripts are stored exactly as committed. Authenticode signatures
+# cover the exact bytes, CRLF line endings included, so converting a signed
+# script to LF breaks its signature. These rules come after "* text=auto eol=lf"
+# so they win; -text also disables eol conversion for these files.
+*.ps1 -text
+*.psm1 -text
+*.psd1 -text

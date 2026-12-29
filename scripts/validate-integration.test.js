@@ -241,6 +241,89 @@ test('a downloadFiles entry that does not exist on disk errors', () => {
   }
 });
 
+// A signed PowerShell script: a few lines of code and an Authenticode signature block, joined
+// with the given line ending.
+function signedScript(eol) {
+  return ['Write-Host "hello"', '', '# SIG # Begin signature block', '# SIG # MIIFAbCdEf', '# SIG # End signature block', '']
+    .join(eol);
+}
+
+const SIGNATURE_WARNING = /has an Authenticode signature block but LF line endings/;
+
+test('a signed .ps1 in downloadFiles with LF line endings warns, does not error', () => {
+  const dir = makeFixture({ downloadFiles: ['signed.ps1'], license: 'MIT' });
+  fs.writeFileSync(path.join(dir, 'signed.ps1'), signedScript('\n'));
+  try {
+    const { status, stdout } = runValidator(dir);
+    assert.equal(status, 0, stdout);
+    assert.match(stdout, /\[WARN\].*signed\.ps1 has an Authenticode signature block but LF line endings/);
+  } finally {
+    cleanup(dir);
+  }
+});
+
+test('a signed .psm1 with mixed line endings warns', () => {
+  const dir = makeFixture({ downloadFiles: ['signed.psm1'], license: 'MIT' });
+  fs.writeFileSync(path.join(dir, 'signed.psm1'), 'Write-Host "hello"\r\n' + signedScript('\n'));
+  try {
+    const { stdout } = runValidator(dir);
+    assert.match(stdout, /signed\.psm1 has an Authenticode signature block/);
+  } finally {
+    cleanup(dir);
+  }
+});
+
+test('a signed .ps1 with CRLF line endings does not warn', () => {
+  const dir = makeFixture({ downloadFiles: ['signed.ps1'], license: 'MIT' });
+  fs.writeFileSync(path.join(dir, 'signed.ps1'), signedScript('\r\n'));
+  try {
+    const { status, stdout } = runValidator(dir);
+    assert.equal(status, 0, stdout);
+    assert.doesNotMatch(stdout, SIGNATURE_WARNING);
+  } finally {
+    cleanup(dir);
+  }
+});
+
+test('an unsigned .ps1 with LF line endings does not warn', () => {
+  const dir = makeFixture({ downloadFiles: ['unsigned.ps1'], license: 'MIT' });
+  fs.writeFileSync(path.join(dir, 'unsigned.ps1'), 'Write-Host "hello"\n');
+  try {
+    const { stdout } = runValidator(dir);
+    assert.doesNotMatch(stdout, SIGNATURE_WARNING);
+  } finally {
+    cleanup(dir);
+  }
+});
+
+test('a signed LF .ps1 that is not in downloadFiles does not warn', () => {
+  const dir = makeFixture({});
+  fs.writeFileSync(path.join(dir, 'signed.ps1'), signedScript('\n'));
+  try {
+    const { stdout } = runValidator(dir);
+    assert.doesNotMatch(stdout, SIGNATURE_WARNING);
+  } finally {
+    cleanup(dir);
+  }
+});
+
+test('a signed LF .ps1 listed by several variants warns once', () => {
+  const dir = makeFixture({
+    products: [APPROVED_PRODUCT],
+    productVariants: [
+      { product: APPROVED_PRODUCT, downloadFiles: ['signed.ps1'], license: 'MIT' },
+      { product: APPROVED_PRODUCT, downloadFiles: ['signed.ps1'], license: 'MIT' },
+    ],
+  });
+  fs.writeFileSync(path.join(dir, 'signed.ps1'), signedScript('\n'));
+  try {
+    const { stdout } = runValidator(dir);
+    assert.equal(stdout.match(new RegExp(SIGNATURE_WARNING.source, 'g')).length, 1, stdout);
+  } finally {
+    cleanup(dir);
+  }
+});
+
 test('a forbidden file (e.g. .env) errors', () => {
   const dir = makeFixture({});
   try {

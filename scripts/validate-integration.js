@@ -546,6 +546,22 @@ function validateDirectory(dir) {
     }
   }
 
+  // An Authenticode signature covers the script's exact bytes, CRLF line endings included.
+  // .gitattributes stores .ps1/.psm1 as committed, but a signed script that was converted to
+  // LF before it was committed (by an editor, or by an older checkout) can no longer verify.
+  // A warning, not an error: the listing still renders, and the fix is to re-commit the
+  // original signed file. Each file is checked once, even when several variants list it.
+  const checkedScripts = new Set();
+  const checkSignedScriptLineEndings = (f) => {
+    if (!/\.ps(m)?1$/i.test(f) || checkedScripts.has(f)) return;
+    checkedScripts.add(f);
+    const raw = fs.readFileSync(path.join(dir, f), 'latin1');
+    if (!raw.includes('# SIG # Begin signature block')) return;
+    if (/(^|[^\r])\n/.test(raw)) {
+      warn(dir, `${f} has an Authenticode signature block but LF line endings, so the signature cannot verify — commit the original signed file with its CRLF line endings`);
+    }
+  };
+
   // downloadFiles (downloadable published assets) may be declared at the top level or per
   // productVariant (variant → top level resolution; an explicit [] on a variant suppresses its
   // download). Every listed file must resolve on disk — a dangling download renders a broken
@@ -559,6 +575,8 @@ function validateDirectory(dir) {
     for (const f of list) {
       if (typeof f !== 'string' || !fs.existsSync(path.join(dir, f))) {
         error(dir, `${label} lists "${f}", which does not exist in this folder`);
+      } else {
+        checkSignedScriptLineEndings(f);
       }
     }
   };
