@@ -724,3 +724,115 @@ test('route aliases are not checked when validating a single listing', () => {
     cleanup(root);
   }
 });
+
+// --- Community listings follow the MIT process -----------------------------------------------
+
+const MIT_HEADER = '<#\n// SPDX-License-Identifier: MIT\n// License: https://github.com/PaloAltoNetworks/pan-dev-mim-marketplace/blob/main/LICENSE\n#>\n';
+
+test('a Community script without the MIT header errors and names the file', () => {
+  const dir = makeFixture({ support: 'Community', license: 'MIT', downloadFiles: ['Driver.ps1'] });
+  try {
+    fs.writeFileSync(path.join(dir, 'Driver.ps1'), '<#\n// Copyright (c) 2026 Example. All rights reserved.\n#>\nWrite-Output 1\n');
+    const { status, stdout } = runValidator(dir);
+    assert.equal(status, 1);
+    assert.match(stdout, /Driver\.ps1 has no MIT license header/);
+  } finally {
+    cleanup(dir);
+  }
+});
+
+test('a Community script in a subfolder is checked too', () => {
+  const dir = makeFixture({ support: 'Community', license: 'MIT' });
+  try {
+    fs.mkdirSync(path.join(dir, 'tools'));
+    fs.writeFileSync(path.join(dir, 'tools', 'helper.sh'), '#!/bin/sh\necho hi\n');
+    const { status, stdout } = runValidator(dir);
+    assert.equal(status, 1);
+    assert.match(stdout, /tools\/helper\.sh has no MIT license header/);
+  } finally {
+    cleanup(dir);
+  }
+});
+
+test('a Community listing with scripts needs "license": "MIT"', () => {
+  const dir = makeFixture({ support: 'Community', license: 'Marketplace Terms of Use', licenseUrl: 'https://example.com/terms', downloadFiles: ['Driver.ps1'] });
+  try {
+    fs.writeFileSync(path.join(dir, 'Driver.ps1'), MIT_HEADER + 'Write-Output 1\n');
+    const { status, stdout } = runValidator(dir);
+    assert.equal(status, 1);
+    assert.match(stdout, /is Community supported, so "license" must be "MIT" \(found "Marketplace Terms of Use"\)/);
+  } finally {
+    cleanup(dir);
+  }
+});
+
+test('a Community listing with MIT headers (BOM and CRLF included) and "license": "MIT" passes', () => {
+  const dir = makeFixture({ support: 'Community', license: 'MIT', downloadFiles: ['Driver.ps1', 'Mod.psm1'] });
+  try {
+    fs.writeFileSync(path.join(dir, 'Driver.ps1'), MIT_HEADER + 'Write-Output 1\n');
+    fs.writeFileSync(path.join(dir, 'Mod.psm1'), '\uFEFF' + MIT_HEADER.replace(/\n/g, '\r\n') + 'function X {}\r\n');
+    const { stdout } = runValidator(dir);
+    assert.doesNotMatch(stdout, /MIT/);
+  } finally {
+    cleanup(dir);
+  }
+});
+
+test('a Supported listing is not held to the MIT header rule', () => {
+  const dir = makeFixture({ support: 'Supported', downloadFiles: ['Driver.ps1'], license: 'MIT' });
+  try {
+    fs.writeFileSync(path.join(dir, 'Driver.ps1'), 'Write-Output 1\n');
+    const { stdout } = runValidator(dir);
+    assert.doesNotMatch(stdout, /MIT license header/);
+  } finally {
+    cleanup(dir);
+  }
+});
+
+test('a Community productVariants entry is checked even when the root is Supported', () => {
+  const dir = makeFixture({
+    support: 'Supported',
+    productVariants: [{ product: APPROVED_PRODUCT, support: 'Community', downloadFiles: ['Driver.ps1'] }],
+  });
+  try {
+    fs.writeFileSync(path.join(dir, 'Driver.ps1'), 'Write-Output 1\n');
+    const { stdout } = runValidator(dir);
+    assert.match(stdout, /Driver\.ps1 has no MIT license header/);
+    assert.match(stdout, /productVariants\[".*"\] is Community supported, so "license" must be "MIT" \(found none\)/);
+  } finally {
+    cleanup(dir);
+  }
+});
+
+test('listings named in Config/community_mit_exceptions.json are skipped', () => {
+  const exceptions = JSON.parse(fs.readFileSync(path.join(ROOT, 'Config', 'community_mit_exceptions.json'), 'utf8')).exceptions;
+  const folder = Object.keys(exceptions).find(k => '*' in exceptions[k]);
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'pdmm-validate-test-'));
+  const dir = path.join(parent, folder);
+  fs.mkdirSync(dir);
+  try {
+    fs.writeFileSync(path.join(dir, 'integration_metadata.json'), JSON.stringify({
+      name: 'Test Integration', description: 'A fixture integration for validator unit tests.',
+      products: [APPROVED_PRODUCT], price: 'Free', categories: [APPROVED_CATEGORY],
+      support: 'Community', downloadFiles: ['Driver.ps1'],
+    }, null, 2));
+    fs.writeFileSync(path.join(dir, 'Driver.ps1'), 'Write-Output 1\n');
+    const { stdout } = runValidator(dir);
+    assert.doesNotMatch(stdout, /MIT license header|must be "MIT"/);
+  } finally {
+    cleanup(parent);
+  }
+});
+
+test('every Config/community_mit_exceptions.json entry names a real listing and file, with a reason', () => {
+  const exceptions = JSON.parse(fs.readFileSync(path.join(ROOT, 'Config', 'community_mit_exceptions.json'), 'utf8')).exceptions;
+  for (const [folder, entries] of Object.entries(exceptions)) {
+    const dir = path.join(ROOT, 'Integrations', folder);
+    assert.ok(fs.existsSync(dir), `${folder} is not an Integrations/ folder`);
+    assert.equal(typeof entries, 'object', `${folder} must map "*" or file paths to reasons`);
+    for (const [target, reason] of Object.entries(entries)) {
+      assert.ok(typeof reason === 'string' && reason.trim(), `${folder} → ${target} needs a reason`);
+      if (target !== '*') assert.ok(fs.existsSync(path.join(dir, target)), `${folder}/${target} does not exist`);
+    }
+  }
+});

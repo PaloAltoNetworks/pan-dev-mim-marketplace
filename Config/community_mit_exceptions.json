@@ -1,0 +1,42 @@
+{
+  "description": "Community listings exempt from the Community-means-MIT check in scripts/validate-integration.js. Keys are Integrations/ folder names. Each value maps what is exempt to the reason: \"*\" exempts the whole listing, a file path (relative to the listing folder) exempts that script, and \"integration_metadata.json\" exempts the license field. Remove an entry once its listing carries the MIT header and \"license\": \"MIT\".",
+  "exceptions": {
+    "AutoApproveByCaTemplate": {
+      "*": "Predates the Community MIT check. Scripts still carry the earlier Venafi license header."
+    },
+    "EJBCAEnterprise": {
+      "*": "Predates the Community MIT check. Scripts still carry the earlier Venafi license header."
+    },
+    "GetTppActiveHistoricalCertificate": {
+      "*": "Predates the Community MIT check. Scripts still carry the earlier Venafi license header."
+    },
+    "GoogleCasImport": {
+      "*": "Predates the Community MIT check. Scripts still carry the earlier Venafi license header."
+    },
+    "HashiCorpVaultAdaptableCA": {
+      "*": "Predates the Community MIT check. Scripts still carry the earlier Venafi license header."
+    },
+    "IISDeviceDiscovery": {
+      "*": "Predates the Community MIT check. Scripts still carry the earlier Venafi license header."
+    },
+    "PaloAltoNGFWBulkProvisioning": {
+      "*": "Predates the Community MIT check. Scripts still carry the earlier Venafi license header."
+    },
+    "SetManagementTypeAfterOnboardDiscovery": {
+      "*": "Predates the Community MIT check. Scripts still carry the earlier Venafi license header."
+    },
+    "ThycoticAdaptableCredentials": {
+      "*": "Predates the Community MIT check. Scripts still carry the earlier Venafi license header."
+    },
+    "VenafiPreReqScript": {
+      "*": "Waiting for Professional Services to re-sign MIT copies of the signed scripts. Remove this entry when the re-signed files land.",
+      "UserRights.psm1": "Permanent. Third-party module by Tony Pombo from the retired TechNet Gallery, bundled unchanged with its own header."
+    },
+    "WinRM": {
+      "*": "Predates the Community MIT check. Scripts still carry the earlier Venafi license header."
+    },
+    "WriteVenafiDebug": {
+      "*": "Predates the Community MIT check. Scripts still carry the earlier Venafi license header."
+    }
+  }
+}

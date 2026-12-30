@@ -451,6 +451,73 @@ function validateVersioning(dir, meta) {
   }
 }
 
+// ---------------------------------------------------------------------------------------------
+// Community listings follow the MIT process: every script file in the listing folder carries the
+// short MIT header (an "SPDX-License-Identifier: MIT" line near the top) and every Community
+// owner (the root, or each Community productVariants entry) that has downloadFiles or script
+// files declares "license": "MIT". Listings that predate the rule are named in
+// Config/community_mit_exceptions.json, either whole ("*") or by file, so the check stays an
+// error for everything else. Each exception maps "*" or a file path to the reason it is exempt.
+const SCRIPT_EXTENSIONS = new Set(['.ps1', '.psm1', '.psd1', '.sh', '.bash', '.py', '.bat', '.cmd', '.js', '.mjs', '.cjs', '.ts', '.rb', '.pl', '.go', '.groovy', '.vbs']);
+const MIT_HEADER_RE = /SPDX-License-Identifier:\s*MIT\b/;
+const MIT_HEADER_LINES = 40;
+
+function loadCommunityMitExceptions() {
+  const p = path.join(CONFIG_DIR, 'community_mit_exceptions.json');
+  if (!fs.existsSync(p)) return {};
+  const data = JSON.parse(fs.readFileSync(p, 'utf8'));
+  return data.exceptions || {};
+}
+const communityMitExceptions = loadCommunityMitExceptions();
+
+function listScriptFiles(dir, rel = '') {
+  const out = [];
+  for (const entry of fs.readdirSync(path.join(dir, rel), { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+    const relPath = rel ? `${rel}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) out.push(...listScriptFiles(dir, relPath));
+    else if (SCRIPT_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) out.push(relPath);
+  }
+  return out.sort();
+}
+
+function hasMitHeader(file) {
+  const head = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/, MIT_HEADER_LINES).join('\n');
+  return MIT_HEADER_RE.test(head);
+}
+
+function checkCommunityMitLicense(dir, meta) {
+  const folder = path.basename(dir);
+  const variants = Array.isArray(meta.productVariants) ? meta.productVariants.filter(v => v && typeof v === 'object') : [];
+  const owners = variants.length > 0
+    ? variants.map(v => ({
+        label: `productVariants["${v.product || 'unknown product'}"] `,
+        support: v.support ?? meta.support,
+        license: v.license !== undefined ? v.license : meta.license,
+        downloads: Array.isArray(v.downloadFiles) && v.downloadFiles.length > 0,
+      }))
+    : [{ label: '', support: meta.support, license: meta.license, downloads: Array.isArray(meta.downloadFiles) && meta.downloadFiles.length > 0 }];
+  const community = owners.filter(o => o.support === 'Community');
+  if (community.length === 0) return;
+
+  const exempt = communityMitExceptions[folder] || {};
+  if (Object.prototype.hasOwnProperty.call(exempt, '*')) return;
+  const exemptFiles = new Set(Object.keys(exempt));
+
+  const scripts = listScriptFiles(dir);
+  for (const o of community) {
+    if ((o.downloads || scripts.length > 0) && o.license !== 'MIT' && !exemptFiles.has('integration_metadata.json')) {
+      error(dir, `${o.label}is Community supported, so "license" must be "MIT" (found ${o.license === undefined ? 'none' : `"${o.license}"`}) — Community listings follow the MIT process`);
+    }
+  }
+  for (const f of scripts) {
+    if (exemptFiles.has(f)) continue;
+    if (!hasMitHeader(path.join(dir, f))) {
+      error(dir, `${f} has no MIT license header — Community listings need "SPDX-License-Identifier: MIT" in the first ${MIT_HEADER_LINES} lines of every script file`);
+    }
+  }
+}
+
 function validateDirectory(dir) {
   const name = path.basename(dir);
   totalChecked++;
@@ -696,6 +763,8 @@ function validateDirectory(dir) {
       checkPrimaryCta(`productVariants["${product}"].primaryCta`, v.primaryCta);
     }
   }
+
+  checkCommunityMitLicense(dir, meta);
 
   // No internal/sensitive files
   const forbidden = ['.env', 'credentials.json', 'secrets.json', 'private.key'];
