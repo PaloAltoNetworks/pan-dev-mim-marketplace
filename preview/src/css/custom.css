@@ -3132,3 +3132,68 @@ a.detail-info-badge--paid-support {
   font-size: 0.8rem;
   vertical-align: middle;
 }
+
+/* Kubernetes components docs: prerequisites box (clouddocs class="prereqs") */
+.prereqs {
+  background: var(--ifm-color-emphasis-100);
+  padding: .5rem .8rem 1.1rem .8rem;
+  border-radius: 6px;
+  margin: 1rem 0;
+  font-size: .9rem;
+}
+.prereqs h2 { margin-top: 0; }
+.prereqs ul > li { margin-bottom: 0; list-style-type: circle; }
+
+/* External link icon: links in page content whose address starts with http. */
+.markdown a[href^="http"]::after {
+  content: "";
+  display: inline-block;
+  width: 0.75em;
+  height: 0.75em;
+  margin-left: 0.2em;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M21 13v10h-21v-19h12v2h-10v15h17v-8h2zm3-12h-10.988l4.035 4-6.977 7.07 2.828 2.828 6.977-7.07 4.125 4.172v-11z'/></svg>") no-repeat center / contain;
+}
+
+/* Collapsible admonitions (:::note-dropdown and so on). See src/theme/Admonition/Types.tsx. */
+.admonition-dropdown {
+  margin-bottom: var(--ifm-leading);
+  border-left-width: var(--ifm-alert-border-left-width);
+}
+.admonition-dropdown__summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  cursor: pointer;
+  list-style: none;
+  font-weight: var(--ifm-font-weight-bold);
+}
+.admonition-dropdown__summary::-webkit-details-marker { display: none; }
+.admonition-dropdown__summary::after {
+  content: "";
+  margin-left: auto;
+  width: 0.5em;
+  height: 0.5em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.2s;
+}
+.admonition-dropdown[open] > .admonition-dropdown__summary::after { transform: rotate(45deg); }
+.admonition-dropdown__icon { display: inline-flex; }
+.admonition-dropdown__icon svg {
+  width: 1.4em;
+  height: 1.4em;
+  fill: var(--ifm-alert-foreground-color);
+}
+.admonition-dropdown__content { margin-top: 0.75rem; }
+.admonition-dropdown__content > :last-child { margin-bottom: 0; }
+
+/* Kubernetes components pages only: note and note-dropdown use the info (blue) colors. */
+html[class*="docs-doc-id-kubernetes-components/"] .theme-admonition-note,
+html[class*="docs-doc-id-kubernetes-components/"] .theme-admonition-note-dropdown {
+  --ifm-alert-background-color: var(--ifm-color-info-contrast-background);
+  --ifm-alert-background-color-highlight: rgba(84, 199, 236, 0.15);
+  --ifm-alert-foreground-color: var(--ifm-color-info-contrast-foreground);
+  --ifm-alert-border-color: var(--ifm-color-info-dark);
+}
