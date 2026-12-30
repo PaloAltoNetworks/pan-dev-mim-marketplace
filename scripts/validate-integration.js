@@ -457,7 +457,7 @@ function validateVersioning(dir, meta) {
 // owner (the root, or each Community productVariants entry) that has downloadFiles or script
 // files declares "license": "MIT". Listings that predate the rule are named in
 // Config/community_mit_exceptions.json, either whole ("*") or by file, so the check stays an
-// error for everything else.
+// error for everything else. Each exception maps "*" or a file path to the reason it is exempt.
 const SCRIPT_EXTENSIONS = new Set(['.ps1', '.psm1', '.psd1', '.sh', '.bash', '.py', '.bat', '.cmd', '.js', '.mjs', '.cjs', '.ts', '.rb', '.pl', '.go', '.groovy', '.vbs']);
 const MIT_HEADER_RE = /SPDX-License-Identifier:\s*MIT\b/;
 const MIT_HEADER_LINES = 40;
@@ -500,9 +500,9 @@ function checkCommunityMitLicense(dir, meta) {
   const community = owners.filter(o => o.support === 'Community');
   if (community.length === 0) return;
 
-  const exempt = communityMitExceptions[folder];
-  if (exempt === '*' || (Array.isArray(exempt) && exempt.includes('*'))) return;
-  const exemptFiles = new Set(Array.isArray(exempt) ? exempt : []);
+  const exempt = communityMitExceptions[folder] || {};
+  if (Object.prototype.hasOwnProperty.call(exempt, '*')) return;
+  const exemptFiles = new Set(Object.keys(exempt));
 
   const scripts = listScriptFiles(dir);
   for (const o of community) {

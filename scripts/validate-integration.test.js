@@ -806,7 +806,7 @@ test('a Community productVariants entry is checked even when the root is Support
 
 test('listings named in Config/community_mit_exceptions.json are skipped', () => {
   const exceptions = JSON.parse(fs.readFileSync(path.join(ROOT, 'Config', 'community_mit_exceptions.json'), 'utf8')).exceptions;
-  const folder = Object.keys(exceptions).find(k => exceptions[k] === '*');
+  const folder = Object.keys(exceptions).find(k => '*' in exceptions[k]);
   const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'pdmm-validate-test-'));
   const dir = path.join(parent, folder);
   fs.mkdirSync(dir);
@@ -821,5 +821,18 @@ test('listings named in Config/community_mit_exceptions.json are skipped', () =>
     assert.doesNotMatch(stdout, /MIT license header|must be "MIT"/);
   } finally {
     cleanup(parent);
+  }
+});
+
+test('every Config/community_mit_exceptions.json entry names a real listing and file, with a reason', () => {
+  const exceptions = JSON.parse(fs.readFileSync(path.join(ROOT, 'Config', 'community_mit_exceptions.json'), 'utf8')).exceptions;
+  for (const [folder, entries] of Object.entries(exceptions)) {
+    const dir = path.join(ROOT, 'Integrations', folder);
+    assert.ok(fs.existsSync(dir), `${folder} is not an Integrations/ folder`);
+    assert.equal(typeof entries, 'object', `${folder} must map "*" or file paths to reasons`);
+    for (const [target, reason] of Object.entries(entries)) {
+      assert.ok(typeof reason === 'string' && reason.trim(), `${folder} → ${target} needs a reason`);
+      if (target !== '*') assert.ok(fs.existsSync(path.join(dir, target)), `${folder}/${target} does not exist`);
+    }
   }
 });
