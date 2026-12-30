@@ -1,0 +1,16 @@
+{
+  "description": "Community listings that predate the Community-means-MIT check in scripts/validate-integration.js. Keys are Integrations/ folder names. \"*\" exempts the whole listing; a list of file paths (relative to the listing folder) exempts only those files, and \"integration_metadata.json\" in the list exempts the license field. Remove an entry once its listing carries the MIT header and \"license\": \"MIT\".",
+  "exceptions": {
+    "AutoApproveByCaTemplate": "*",
+    "EJBCAEnterprise": "*",
+    "GetTppActiveHistoricalCertificate": "*",
+    "GoogleCasImport": "*",
+    "HashiCorpVaultAdaptableCA": "*",
+    "IISDeviceDiscovery": "*",
+    "PaloAltoNGFWBulkProvisioning": "*",
+    "SetManagementTypeAfterOnboardDiscovery": "*",
+    "ThycoticAdaptableCredentials": "*",
+    "WinRM": "*",
+    "WriteVenafiDebug": "*"
+  }
+}
