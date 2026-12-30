@@ -27,9 +27,6 @@
     "PowerShell 5.1"
   ],
   "downloadFiles": [
-    "Venafi-PreReq-Check.ps1",
-    "Venafi-PreReq-Auto.ps1",
-    "UserRights.psm1",
     "Venafi-PreReq-Check_4.6.zip"
   ],
   "documentationFile": "DOCUMENTATION.md",
